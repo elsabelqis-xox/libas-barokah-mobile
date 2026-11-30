@@ -21,7 +21,7 @@ void main() {
     expect(find.text('TOKO LIBAS BAROKAH'), findsOneWidget);
     expect(find.text('MASUK KE SISTEM'), findsOneWidget);
     expect(
-      find.text('Laravel Sanctum Token Encrypted • v1.0.0'),
+      find.text('Sistem Informasi Omnichannel POS • v1.0.0'),
       findsOneWidget,
     );
   });
@@ -41,5 +41,44 @@ void main() {
     expect(find.text('Katalog Stok'), findsOneWidget);
     expect(find.text('Analitik'), findsOneWidget);
     expect(find.text('Pengaturan'), findsOneWidget);
+  });
+
+  testWidgets('Guest can open PublicCatalogScreen and filter items without HPP', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const MyApp());
+
+    final guestButton = find.text('Lihat Katalog Pelanggan (Tanpa Login)');
+    expect(guestButton, findsOneWidget);
+    await tester.ensureVisible(guestButton);
+    await tester.tap(guestButton);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+
+    expect(find.text('Katalog Toko Libas Barokah'), findsOneWidget);
+    expect(find.text('Sarung Lamiri Ijo Premium'), findsWidgets);
+    expect(find.textContaining('HPP'), findsNothing);
+    expect(find.textContaining('Margin'), findsNothing);
+
+    final addButton = find.text('+ Pesan').first;
+    await tester.ensureVisible(addButton);
+    await tester.pump();
+    await tester.tap(addButton);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+
+    final cartButton = find.text('Keranjang & WA');
+    expect(cartButton, findsOneWidget);
+    await tester.tap(cartButton);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+
+    expect(find.text('BANK BRI'), findsOneWidget);
+    expect(find.text('646501013284536'), findsOneWidget);
+    expect(find.text('Salin Rekening'), findsOneWidget);
+    expect(
+      find.text('Pesan & Kirim Bukti Transfer ke WA Owner'),
+      findsOneWidget,
+    );
   });
 }

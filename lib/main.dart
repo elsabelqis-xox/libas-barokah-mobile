@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
@@ -10,6 +10,7 @@ import 'views/live_assistant_screen.dart';
 import 'views/login_screen.dart';
 import 'views/main_navigation_shell.dart';
 import 'views/pos_checkout_screen.dart';
+import 'views/public_catalog_screen.dart';
 import 'views/settings_profile_screen.dart';
 import 'views/velocity_analytics_screen.dart';
 
@@ -43,6 +44,7 @@ class MyApp extends StatelessWidget {
         routes: {
           '/login': (context) => const LoginScreen(),
           '/': (context) => const LoginScreen(),
+          '/public-catalog': (context) => const PublicCatalogScreen(),
           '/dashboard': (context) => const MainNavigationShell(),
           '/owner-dashboard':
               (context) => const MainNavigationShell(ownerMode: true),

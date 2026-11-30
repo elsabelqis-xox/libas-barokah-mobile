@@ -135,7 +135,7 @@ class _PosCheckoutScreenState extends State<PosCheckoutScreen> {
     }
 
     final transaction = currentTransaction;
-    final normalizedPhone = (customerPhone ?? '628123456789').replaceAll(
+    final normalizedPhone = (customerPhone ?? '6287866141966').replaceAll(
       RegExp(r'\D'),
       '',
     );
@@ -145,8 +145,9 @@ ${transaction.items.map((item) => '- ${item.variant.colorPattern} ${item.variant
 
 Total tagihan: ${currencyFormatter.format(transaction.grossTotal - transaction.marketplaceFee)}
 Bebas Biaya Admin.
-Rekening pembayaran toko:
-Bank BNI • 0123456789 • Toko Libas Barokah
+Rekening pembayaran resmi toko:
+Bank BRI • 646501013284536 • a.n. Toko Libas Barokah
+WhatsApp Resmi Owner: +62 878-6614-1966
 
 Terima kasih atas kepercayaan Anda.
 ''';

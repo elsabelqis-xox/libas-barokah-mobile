@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -119,6 +120,110 @@ class SettingsProfileScreen extends StatelessWidget {
                       title: 'Shopee Store',
                       subtitle: 'Official Store Libas Barokah',
                       url: 'https://id.shp.ee/Kzwym7k4',
+                    ),
+                    const SizedBox(height: 12),
+                    const _StoreLinkTile(
+                      icon: Icons.chat_rounded,
+                      title: 'WhatsApp Resmi Owner',
+                      subtitle: '+62 878-6614-1966',
+                      url: 'https://wa.me/6287866141966',
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 18),
+              Container(
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(22),
+                  border: Border.all(color: Colors.green.shade100),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Rekening Pembayaran Resmi',
+                      style: TextStyle(
+                        color: Color(0xFF064E3B),
+                        fontWeight: FontWeight.w800,
+                        fontSize: 18,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFEFF6FF),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: const Color(0xFFBFDBFE)),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 42,
+                            height: 42,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF1D4ED8),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: const Icon(
+                              Icons.account_balance_rounded,
+                              color: Colors.white,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          const Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Bank BRI • 646501013284536',
+                                  style: TextStyle(
+                                    color: Color(0xFF0F172A),
+                                    fontWeight: FontWeight.w800,
+                                    fontFeatures: [
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                  ),
+                                ),
+                                SizedBox(height: 2),
+                                Text(
+                                  'a.n. Toko Libas Barokah',
+                                  style: TextStyle(
+                                    color: Color(0xFF475569),
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'Salin Rekening BRI',
+                            onPressed: () async {
+                              await Clipboard.setData(
+                                const ClipboardData(text: '646501013284536'),
+                              );
+                              if (!context.mounted) return;
+                              ScaffoldMessenger.of(context)
+                                ..hideCurrentSnackBar()
+                                ..showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'Nomor rekening BRI 646501013284536 berhasil disalin!',
+                                    ),
+                                    backgroundColor: Color(0xFF047857),
+                                    behavior: SnackBarBehavior.floating,
+                                  ),
+                                );
+                            },
+                            icon: const Icon(
+                              Icons.copy_rounded,
+                              color: Color(0xFF1D4ED8),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
