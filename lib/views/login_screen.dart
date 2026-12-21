@@ -8,6 +8,8 @@ import '../models/product.dart';
 import '../services/app_providers.dart';
 import 'public_catalog_screen.dart';
 
+enum _LoginRole { cashier, owner, customer }
+
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -26,6 +28,7 @@ class _LoginScreenState extends State<LoginScreen>
   late final AnimationController _pulseController;
   late final Animation<double> _pulseAnimation;
 
+  late _LoginRole _selectedRole;
   bool _obscurePassword = true;
   bool _isAuthenticating = false;
 
@@ -33,6 +36,8 @@ class _LoginScreenState extends State<LoginScreen>
   void initState() {
     super.initState();
     final initialRole = context.read<AppState>().role;
+    _selectedRole =
+        initialRole == UserRole.owner ? _LoginRole.owner : _LoginRole.cashier;
     _emailController.text = _demoEmailForRole(initialRole);
 
     _pulseController = AnimationController(
@@ -59,12 +64,35 @@ class _LoginScreenState extends State<LoginScreen>
         : 'kasir@libasbarokah.id';
   }
 
-  void _handleRoleChanged(UserRole role) {
-    context.read<AppState>().setRole(role);
-    _emailController.text = _demoEmailForRole(role);
+  void _handleRoleChanged(_LoginRole role) {
+    if (_selectedRole == role) {
+      return;
+    }
+    setState(() {
+      _selectedRole = role;
+    });
+
+    if (role == _LoginRole.customer) {
+      return;
+    }
+
+    final appRole =
+        role == _LoginRole.owner ? UserRole.owner : UserRole.cashier;
+    context.read<AppState>().setRole(appRole);
+    _emailController.text = _demoEmailForRole(appRole);
+  }
+
+  void _handleOpenCatalog() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const PublicCatalogScreen()),
+    );
   }
 
   void _handleLogin() {
+    if (_selectedRole == _LoginRole.customer) {
+      _handleOpenCatalog();
+      return;
+    }
     final selectedRole = context.read<AppState>().role;
     if (selectedRole == UserRole.owner) {
       Navigator.of(context).pushReplacementNamed('/owner-dashboard');
@@ -214,9 +242,354 @@ class _LoginScreenState extends State<LoginScreen>
     );
   }
 
+  Widget _buildRoleSelector() {
+    const items = [
+      (
+        role: _LoginRole.cashier,
+        label: 'Kasir / Host',
+        icon: Icons.point_of_sale_rounded,
+      ),
+      (
+        role: _LoginRole.owner,
+        label: 'Owner',
+        icon: Icons.admin_panel_settings_rounded,
+      ),
+      (
+        role: _LoginRole.customer,
+        label: 'Pelanggan',
+        icon: Icons.storefront_rounded,
+      ),
+    ];
+
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF1F5F9),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFD1FAE5)),
+      ),
+      child: Row(
+        children: [
+          for (var i = 0; i < items.length; i++) ...[
+            if (i > 0) const SizedBox(width: 4),
+            Expanded(
+              child: _RoleSegmentTab(
+                label: items[i].label,
+                icon: items[i].icon,
+                isSelected: _selectedRole == items[i].role,
+                onTap: () => _handleRoleChanged(items[i].role),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPrimaryCta({
+    required String label,
+    required VoidCallback onTap,
+    IconData? leadingIcon,
+  }) {
+    return Container(
+      height: 54,
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xFF064E3B), Color(0xFF047857)],
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+        ),
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF064E3B).withValues(alpha: 0.28),
+            blurRadius: 14,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(16),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (leadingIcon != null) ...[
+                  Icon(leadingIcon, color: Colors.white, size: 20),
+                  const SizedBox(width: 8),
+                ],
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.7,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                const Icon(
+                  Icons.arrow_forward_rounded,
+                  color: Colors.white,
+                  size: 20,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBiometricButton() {
+    return AnimatedBuilder(
+      animation: _pulseAnimation,
+      builder: (context, child) {
+        final pulse = _pulseAnimation.value;
+        return Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: Color.lerp(
+                const Color(0xFF064E3B).withValues(alpha: 0.35),
+                const Color(0xFF10B981).withValues(alpha: 0.9),
+                pulse,
+              )!,
+              width: 1.5,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF10B981).withValues(
+                  alpha: 0.08 + (pulse * 0.14),
+                ),
+                blurRadius: 10 + (pulse * 6),
+                offset: const Offset(0, 3),
+              ),
+            ],
+          ),
+          child: child,
+        );
+      },
+      child: Material(
+        color: const Color(0xFFF0FDF4),
+        borderRadius: BorderRadius.circular(15),
+        child: InkWell(
+          onTap: _isAuthenticating ? null : _handleBiometricLogin,
+          borderRadius: BorderRadius.circular(15),
+          splashColor: const Color(0xFF10B981).withValues(alpha: 0.18),
+          highlightColor: const Color(0xFF10B981).withValues(alpha: 0.08),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF064E3B).withValues(alpha: 0.1),
+                    shape: BoxShape.circle,
+                  ),
+                  child:
+                      _isAuthenticating
+                          ? const Padding(
+                            padding: EdgeInsets.all(10),
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.2,
+                              color: Color(0xFF064E3B),
+                            ),
+                          )
+                          : const Icon(
+                            Icons.fingerprint_rounded,
+                            color: Color(0xFF064E3B),
+                            size: 24,
+                          ),
+                ),
+                const SizedBox(width: 12),
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Akses Cepat Biometrik',
+                        style: TextStyle(
+                          color: Color(0xFF064E3B),
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      SizedBox(height: 2),
+                      Text(
+                        'Ketuk untuk Login Cepat Sidik Jari',
+                        style: TextStyle(
+                          color: Color(0xFF047857),
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(
+                  Icons.chevron_right_rounded,
+                  color: Color(0xFF064E3B),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStaffForm() {
+    return Column(
+      key: const ValueKey<String>('staff_form'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextFormField(
+          controller: _emailController,
+          keyboardType: TextInputType.emailAddress,
+          decoration: _buildInputDecoration(
+            labelText: 'Email',
+            hintText: 'nama@libasbarokah.id',
+            prefixIcon: Icons.email_outlined,
+          ),
+        ),
+        const SizedBox(height: 16),
+        TextFormField(
+          controller: _passwordController,
+          obscureText: _obscurePassword,
+          decoration: _buildInputDecoration(
+            labelText: 'Password',
+            prefixIcon: Icons.lock_outline,
+            suffixIcon: IconButton(
+              onPressed: () {
+                setState(() {
+                  _obscurePassword = !_obscurePassword;
+                });
+              },
+              icon: Icon(
+                _obscurePassword
+                    ? Icons.visibility_outlined
+                    : Icons.visibility_off_outlined,
+                color: const Color(0xFF475569),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 24),
+        _buildPrimaryCta(label: 'MASUK KE SISTEM', onTap: _handleLogin),
+        const SizedBox(height: 14),
+        _buildBiometricButton(),
+      ],
+    );
+  }
+
+  Widget _buildCustomerCatalogSection() {
+    return Column(
+      key: const ValueKey<String>('customer_catalog'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [Color(0xFFF0FDF4), Color(0xFFECFDF5)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: const Color(0xFFA7F3D0)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF064E3B).withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Icon(
+                      Icons.storefront_rounded,
+                      color: Color(0xFF064E3B),
+                      size: 24,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  const Expanded(
+                    child: Text(
+                      'Selamat Datang di Katalog Libas Barokah',
+                      style: TextStyle(
+                        color: Color(0xFF064E3B),
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w800,
+                        height: 1.25,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                'Cek stok Peci Rotan Gorontalo & Sarung Tenun ready secara real-time, lalu pesan langsung ke WhatsApp Owner (Bebas Biaya Admin 0%).',
+                style: TextStyle(
+                  color: Color(0xFF334155),
+                  fontSize: 13,
+                  height: 1.48,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              const SizedBox(height: 14),
+              const Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  _CatalogHighlightChip(
+                    icon: Icons.bolt_rounded,
+                    label: 'Stok Real-Time',
+                  ),
+                  _CatalogHighlightChip(
+                    icon: Icons.account_balance_rounded,
+                    label: 'Bank BRI',
+                  ),
+                  _CatalogHighlightChip(
+                    icon: Icons.chat_bubble_outline_rounded,
+                    label: 'Direct WA Owner',
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 22),
+        _buildPrimaryCta(
+          label: 'BUKA KATALOG PELANGGAN',
+          leadingIcon: Icons.shopping_bag_outlined,
+          onTap: _handleOpenCatalog,
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final userRole = context.watch<AppState>().role;
+    final isCustomerMode = _selectedRole == _LoginRole.customer;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
@@ -227,9 +600,14 @@ class _LoginScreenState extends State<LoginScreen>
               0.0,
               double.infinity,
             );
+            final horizontalPadding = constraints.maxWidth < 380 ? 16.0 : 24.0;
+            final cardPadding = constraints.maxWidth < 380 ? 18.0 : 24.0;
 
             return SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
+              padding: EdgeInsets.symmetric(
+                horizontal: horizontalPadding,
+                vertical: 28,
+              ),
               child: ConstrainedBox(
                 constraints: BoxConstraints(minHeight: minScrollHeight),
                 child: Center(
@@ -369,7 +747,7 @@ class _LoginScreenState extends State<LoginScreen>
                         ),
                         const SizedBox(height: 24),
                         Container(
-                          padding: const EdgeInsets.all(24),
+                          padding: EdgeInsets.all(cardPadding),
                           decoration: BoxDecoration(
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(24),
@@ -394,400 +772,78 @@ class _LoginScreenState extends State<LoginScreen>
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              Text(
-                                'Masuk ke Sistem',
-                                style: Theme.of(
-                                  context,
-                                ).textTheme.titleLarge?.copyWith(
-                                  fontWeight: FontWeight.w800,
-                                  color: const Color(0xFF064E3B),
+                              AnimatedSwitcher(
+                                duration: const Duration(milliseconds: 220),
+                                layoutBuilder: (currentChild, previousChildren) {
+                                  return Stack(
+                                    alignment: Alignment.centerLeft,
+                                    children: [
+                                      ...previousChildren,
+                                      if (currentChild != null) currentChild,
+                                    ],
+                                  );
+                                },
+                                child: Column(
+                                  key: ValueKey<String>(
+                                    isCustomerMode
+                                        ? 'customer_header'
+                                        : 'staff_header',
+                                  ),
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      isCustomerMode
+                                          ? 'Katalog Pelanggan'
+                                          : 'Masuk ke Sistem',
+                                      style: Theme.of(
+                                        context,
+                                      ).textTheme.titleLarge?.copyWith(
+                                        fontWeight: FontWeight.w800,
+                                        color: const Color(0xFF064E3B),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      isCustomerMode
+                                          ? 'Belanja langsung tanpa login & bebas biaya admin'
+                                          : 'Pilih peran akses untuk melanjutkan ke dashboard',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodySmall
+                                          ?.copyWith(
+                                            color: const Color(0xFF64748B),
+                                          ),
+                                    ),
+                                  ],
                                 ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                'Pilih peran akses untuk melanjutkan ke dashboard',
-                                style: Theme.of(context).textTheme.bodySmall
-                                    ?.copyWith(color: const Color(0xFF64748B)),
                               ),
                               const SizedBox(height: 18),
-                              SegmentedButton<UserRole>(
-                                showSelectedIcon: false,
-                                segments: const [
-                                  ButtonSegment<UserRole>(
-                                    value: UserRole.cashier,
-                                    icon: Icon(
-                                      Icons.point_of_sale_rounded,
-                                      size: 18,
-                                    ),
-                                    label: FittedBox(
-                                      fit: BoxFit.scaleDown,
-                                      child: Text(
-                                        'Kasir / Host',
-                                        maxLines: 1,
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  ButtonSegment<UserRole>(
-                                    value: UserRole.owner,
-                                    icon: Icon(
-                                      Icons.verified_user_outlined,
-                                      size: 18,
-                                    ),
-                                    label: FittedBox(
-                                      fit: BoxFit.scaleDown,
-                                      child: Text(
-                                        'Owner',
-                                        maxLines: 1,
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                                selected: {userRole},
-                                onSelectionChanged: (selection) {
-                                  _handleRoleChanged(selection.first);
-                                },
-                                style: ButtonStyle(
-                                  minimumSize: const WidgetStatePropertyAll(
-                                    Size(0, 48),
-                                  ),
-                                  padding: const WidgetStatePropertyAll(
-                                    EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                      vertical: 10,
-                                    ),
-                                  ),
-                                  tapTargetSize:
-                                      MaterialTapTargetSize.shrinkWrap,
-                                  side: const WidgetStatePropertyAll(
-                                    BorderSide(color: Color(0xFFD1FAE5)),
-                                  ),
-                                  shape: WidgetStatePropertyAll(
-                                    RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(14),
-                                    ),
-                                  ),
-                                  backgroundColor:
-                                      WidgetStateProperty.resolveWith((states) {
-                                        if (states.contains(
-                                          WidgetState.selected,
-                                        )) {
-                                          return const Color(0xFF064E3B);
-                                        }
-                                        return const Color(0xFFF8FAFC);
-                                      }),
-                                  foregroundColor:
-                                      WidgetStateProperty.resolveWith((states) {
-                                        if (states.contains(
-                                          WidgetState.selected,
-                                        )) {
-                                          return Colors.white;
-                                        }
-                                        return const Color(0xFF064E3B);
-                                      }),
-                                ),
-                              ),
+                              _buildRoleSelector(),
                               const SizedBox(height: 20),
-                              TextFormField(
-                                controller: _emailController,
-                                keyboardType: TextInputType.emailAddress,
-                                decoration: _buildInputDecoration(
-                                  labelText: 'Email',
-                                  hintText: 'nama@libasbarokah.id',
-                                  prefixIcon: Icons.email_outlined,
-                                ),
-                              ),
-                              const SizedBox(height: 16),
-                              TextFormField(
-                                controller: _passwordController,
-                                obscureText: _obscurePassword,
-                                decoration: _buildInputDecoration(
-                                  labelText: 'Password',
-                                  prefixIcon: Icons.lock_outline,
-                                  suffixIcon: IconButton(
-                                    onPressed: () {
-                                      setState(() {
-                                        _obscurePassword = !_obscurePassword;
-                                      });
-                                    },
-                                    icon: Icon(
-                                      _obscurePassword
-                                          ? Icons.visibility_outlined
-                                          : Icons.visibility_off_outlined,
-                                      color: const Color(0xFF475569),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 24),
-                              Container(
-                                height: 54,
-                                decoration: BoxDecoration(
-                                  gradient: const LinearGradient(
-                                    colors: [
-                                      Color(0xFF064E3B),
-                                      Color(0xFF047857),
-                                    ],
-                                    begin: Alignment.centerLeft,
-                                    end: Alignment.centerRight,
-                                  ),
-                                  borderRadius: BorderRadius.circular(16),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: const Color(
-                                        0xFF064E3B,
-                                      ).withValues(alpha: 0.28),
-                                      blurRadius: 14,
-                                      offset: const Offset(0, 6),
-                                    ),
-                                  ],
-                                ),
-                                child: Material(
-                                  color: Colors.transparent,
-                                  child: InkWell(
-                                    onTap: _handleLogin,
-                                    borderRadius: BorderRadius.circular(16),
-                                    child: const Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      children: [
-                                        Text(
-                                          'MASUK KE SISTEM',
-                                          style: TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 15,
-                                            fontWeight: FontWeight.w800,
-                                            letterSpacing: 0.8,
-                                          ),
-                                        ),
-                                        SizedBox(width: 10),
-                                        Icon(
-                                          Icons.arrow_forward_rounded,
-                                          color: Colors.white,
-                                          size: 20,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 14),
-                              AnimatedBuilder(
-                                animation: _pulseAnimation,
-                                builder: (context, child) {
-                                  final pulse = _pulseAnimation.value;
-                                  return Container(
-                                    decoration: BoxDecoration(
-                                      borderRadius: BorderRadius.circular(16),
-                                      border: Border.all(
-                                        color: Color.lerp(
-                                          const Color(
-                                            0xFF064E3B,
-                                          ).withValues(alpha: 0.35),
-                                          const Color(
-                                            0xFF10B981,
-                                          ).withValues(alpha: 0.9),
-                                          pulse,
-                                        )!,
-                                        width: 1.5,
+                              AnimatedSize(
+                                duration: const Duration(milliseconds: 280),
+                                curve: Curves.easeOutCubic,
+                                alignment: Alignment.topCenter,
+                                child: AnimatedSwitcher(
+                                  duration: const Duration(milliseconds: 240),
+                                  switchInCurve: Curves.easeOutCubic,
+                                  switchOutCurve: Curves.easeInCubic,
+                                  transitionBuilder: (child, animation) {
+                                    return FadeTransition(
+                                      opacity: animation,
+                                      child: SlideTransition(
+                                        position: Tween<Offset>(
+                                          begin: const Offset(0, 0.04),
+                                          end: Offset.zero,
+                                        ).animate(animation),
+                                        child: child,
                                       ),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: const Color(0xFF10B981)
-                                              .withValues(
-                                                alpha: 0.08 + (pulse * 0.14),
-                                              ),
-                                          blurRadius: 10 + (pulse * 6),
-                                          offset: const Offset(0, 3),
-                                        ),
-                                      ],
-                                    ),
-                                    child: child,
-                                  );
-                                },
-                                child: Material(
-                                  color: const Color(0xFFF0FDF4),
-                                  borderRadius: BorderRadius.circular(15),
-                                  child: InkWell(
-                                    onTap:
-                                        _isAuthenticating
-                                            ? null
-                                            : _handleBiometricLogin,
-                                    borderRadius: BorderRadius.circular(15),
-                                    splashColor: const Color(
-                                      0xFF10B981,
-                                    ).withValues(alpha: 0.18),
-                                    highlightColor: const Color(
-                                      0xFF10B981,
-                                    ).withValues(alpha: 0.08),
-                                    child: Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 14,
-                                        vertical: 12,
-                                      ),
-                                      child: Row(
-                                        children: [
-                                          Container(
-                                            width: 40,
-                                            height: 40,
-                                            decoration: BoxDecoration(
-                                              color: const Color(
-                                                0xFF064E3B,
-                                              ).withValues(alpha: 0.1),
-                                              shape: BoxShape.circle,
-                                            ),
-                                            child:
-                                                _isAuthenticating
-                                                    ? const Padding(
-                                                      padding: EdgeInsets.all(
-                                                        10,
-                                                      ),
-                                                      child:
-                                                          CircularProgressIndicator(
-                                                            strokeWidth: 2.2,
-                                                            color: Color(
-                                                              0xFF064E3B,
-                                                            ),
-                                                          ),
-                                                    )
-                                                    : const Icon(
-                                                      Icons.fingerprint_rounded,
-                                                      color: Color(0xFF064E3B),
-                                                      size: 24,
-                                                    ),
-                                          ),
-                                          const SizedBox(width: 12),
-                                          const Expanded(
-                                            child: Column(
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.start,
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: [
-                                                Text(
-                                                  'Akses Cepat Biometrik',
-                                                  style: TextStyle(
-                                                    color: Color(0xFF064E3B),
-                                                    fontSize: 14,
-                                                    fontWeight: FontWeight.w800,
-                                                  ),
-                                                ),
-                                                SizedBox(height: 2),
-                                                Text(
-                                                  'Ketuk untuk Login Cepat Sidik Jari',
-                                                  style: TextStyle(
-                                                    color: Color(0xFF047857),
-                                                    fontSize: 12,
-                                                    fontWeight: FontWeight.w500,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                          const Icon(
-                                            Icons.chevron_right_rounded,
-                                            color: Color(0xFF064E3B),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 16),
-                              Row(
-                                children: const [
-                                  Expanded(
-                                    child: Divider(color: Color(0xFFE2E8F0)),
-                                  ),
-                                  Padding(
-                                    padding: EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                    ),
-                                    child: Text(
-                                      'Mode Tamu Pelanggan',
-                                      style: TextStyle(
-                                        color: Color(0xFF64748B),
-                                        fontSize: 11.5,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ),
-                                  Expanded(
-                                    child: Divider(color: Color(0xFFE2E8F0)),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 14),
-                              OutlinedButton(
-                                onPressed: () {
-                                  Navigator.of(context).push(
-                                    MaterialPageRoute<void>(
-                                      builder:
-                                          (_) => const PublicCatalogScreen(),
-                                    ),
-                                  );
-                                },
-                                style: OutlinedButton.styleFrom(
-                                  foregroundColor: const Color(0xFF0F766E),
-                                  backgroundColor: const Color(0xFFF8FAFC),
-                                  side: const BorderSide(
-                                    color: Color(0xFF0F766E),
-                                    width: 1.4,
-                                  ),
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 16,
-                                    vertical: 14,
-                                  ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(16),
-                                  ),
-                                ),
-                                child: const Row(
-                                  children: [
-                                    Icon(
-                                      Icons.storefront_outlined,
-                                      color: Color(0xFF0F766E),
-                                      size: 24,
-                                    ),
-                                    SizedBox(width: 12),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Text(
-                                            'Lihat Katalog Pelanggan (Tanpa Login)',
-                                            style: TextStyle(
-                                              color: Color(0xFF064E3B),
-                                              fontSize: 13.5,
-                                              fontWeight: FontWeight.w800,
-                                            ),
-                                          ),
-                                          SizedBox(height: 2),
-                                          Text(
-                                            'Cek stok peci & sarung ready atau pesan langsung via WhatsApp',
-                                            style: TextStyle(
-                                              color: Color(0xFF475569),
-                                              fontSize: 11.5,
-                                              fontWeight: FontWeight.w500,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    SizedBox(width: 6),
-                                    Icon(
-                                      Icons.arrow_forward_ios_rounded,
-                                      size: 15,
-                                      color: Color(0xFF0F766E),
-                                    ),
-                                  ],
+                                    );
+                                  },
+                                  child:
+                                      isCustomerMode
+                                          ? _buildCustomerCatalogSection()
+                                          : _buildStaffForm(),
                                 ),
                               ),
                             ],
@@ -814,6 +870,121 @@ class _LoginScreenState extends State<LoginScreen>
             );
           },
         ),
+      ),
+    );
+  }
+}
+
+class _RoleSegmentTab extends StatelessWidget {
+  const _RoleSegmentTab({
+    required this.label,
+    required this.icon,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  final String label;
+  final IconData icon;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final foregroundColor =
+        isSelected ? Colors.white : const Color(0xFF064E3B);
+
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      label: label,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(12),
+          splashColor: const Color(0xFF10B981).withValues(alpha: 0.16),
+          highlightColor: const Color(0xFF10B981).withValues(alpha: 0.08),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOutCubic,
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+            decoration: BoxDecoration(
+              color:
+                  isSelected
+                      ? const Color(0xFF064E3B)
+                      : Colors.transparent,
+              borderRadius: BorderRadius.circular(12),
+              boxShadow:
+                  isSelected
+                      ? [
+                        BoxShadow(
+                          color: const Color(0xFF064E3B).withValues(alpha: 0.22),
+                          blurRadius: 8,
+                          offset: const Offset(0, 3),
+                        ),
+                      ]
+                      : null,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 19, color: foregroundColor),
+                const SizedBox(height: 4),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    softWrap: false,
+                    style: TextStyle(
+                      color: foregroundColor,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.1,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CatalogHighlightChip extends StatelessWidget {
+  const _CatalogHighlightChip({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: const Color(0xFFA7F3D0)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: const Color(0xFF047857)),
+          const SizedBox(width: 5),
+          Flexible(
+            child: Text(
+              label,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: Color(0xFF064E3B),
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

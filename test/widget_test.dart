@@ -43,15 +43,72 @@ void main() {
     expect(find.text('Pengaturan'), findsOneWidget);
   });
 
+  testWidgets('3-way role selector switches form cleanly with no overflow', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 740);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const MyApp());
+
+    expect(find.text('Kasir / Host'), findsOneWidget);
+    expect(find.text('Owner'), findsOneWidget);
+    expect(find.text('Pelanggan'), findsOneWidget);
+    expect(
+      find.text('Lihat Katalog Pelanggan (Tanpa Login)'),
+      findsNothing,
+    );
+
+    // Default owner role auto-fills owner email and shows login + biometric
+    expect(find.text('owner@libasbarokah.id'), findsOneWidget);
+    expect(find.text('MASUK KE SISTEM'), findsOneWidget);
+    expect(find.text('Akses Cepat Biometrik'), findsOneWidget);
+
+    // Switch to Kasir / Host
+    await tester.tap(find.text('Kasir / Host'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('kasir@libasbarokah.id'), findsOneWidget);
+    expect(find.text('MASUK KE SISTEM'), findsOneWidget);
+
+    // Switch to Pelanggan
+    await tester.tap(find.text('Pelanggan'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+
+    expect(find.text('Email'), findsNothing);
+    expect(find.text('Password'), findsNothing);
+    expect(find.text('Akses Cepat Biometrik'), findsNothing);
+    expect(
+      find.text('Selamat Datang di Katalog Libas Barokah'),
+      findsOneWidget,
+    );
+    expect(find.text('Stok Real-Time'), findsOneWidget);
+    expect(find.text('Bank BRI'), findsOneWidget);
+    expect(find.text('Direct WA Owner'), findsOneWidget);
+    expect(find.text('BUKA KATALOG PELANGGAN'), findsOneWidget);
+
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Guest can open PublicCatalogScreen and filter items without HPP', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(const MyApp());
 
-    final guestButton = find.text('Lihat Katalog Pelanggan (Tanpa Login)');
-    expect(guestButton, findsOneWidget);
-    await tester.ensureVisible(guestButton);
-    await tester.tap(guestButton);
+    final customerTab = find.text('Pelanggan');
+    expect(customerTab, findsOneWidget);
+    await tester.ensureVisible(customerTab);
+    await tester.tap(customerTab);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+
+    final openCatalogButton = find.text('BUKA KATALOG PELANGGAN');
+    expect(openCatalogButton, findsOneWidget);
+    await tester.ensureVisible(openCatalogButton);
+    await tester.tap(openCatalogButton);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
 
