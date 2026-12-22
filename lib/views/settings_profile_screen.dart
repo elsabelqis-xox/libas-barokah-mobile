@@ -25,7 +25,7 @@ class SettingsProfileScreen extends StatelessWidget {
             borderRadius: BorderRadius.circular(20),
           ),
           title: const Text(
-            'Edit Tautan Toko',
+            'Konfigurasi Tautan Toko',
             style: TextStyle(
               color: Color(0xFF064E3B),
               fontWeight: FontWeight.w800,
@@ -33,39 +33,41 @@ class SettingsProfileScreen extends StatelessWidget {
           ),
           content: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 360),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  controller: tiktokController,
-                  keyboardType: TextInputType.url,
-                  decoration: const InputDecoration(
-                    labelText: 'URL TikTok Shop / Profil',
-                    hintText: 'https://www.tiktok.com/@...',
-                    prefixIcon: Icon(Icons.music_note_rounded),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(
+                    controller: tiktokController,
+                    keyboardType: TextInputType.url,
+                    decoration: const InputDecoration(
+                      labelText: 'URL TikTok Shop / Profil',
+                      hintText: 'https://www.tiktok.com/@...',
+                      prefixIcon: Icon(Icons.music_note_rounded),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: shopeeController,
-                  keyboardType: TextInputType.url,
-                  decoration: const InputDecoration(
-                    labelText: 'URL Shopee Store',
-                    hintText: 'https://id.shp.ee/...',
-                    prefixIcon: Icon(Icons.shopping_bag_rounded),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: shopeeController,
+                    keyboardType: TextInputType.url,
+                    decoration: const InputDecoration(
+                      labelText: 'URL Shopee Store',
+                      hintText: 'https://id.shp.ee/...',
+                      prefixIcon: Icon(Icons.shopping_bag_rounded),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: waController,
-                  keyboardType: TextInputType.phone,
-                  decoration: const InputDecoration(
-                    labelText: 'No. WhatsApp Owner',
-                    hintText: '0878-6614-1966',
-                    prefixIcon: Icon(Icons.chat_rounded),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: waController,
+                    keyboardType: TextInputType.phone,
+                    decoration: const InputDecoration(
+                      labelText: 'No. WhatsApp Owner',
+                      hintText: '0878-6614-1966',
+                      prefixIcon: Icon(Icons.chat_rounded),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
           actions: [
@@ -102,7 +104,7 @@ class SettingsProfileScreen extends StatelessWidget {
         ..showSnackBar(
           const SnackBar(
             content: Text(
-              'Tautan TikTok, Shopee & WhatsApp Owner berhasil disimpan.',
+              'Konfigurasi TikTok, Shopee & WhatsApp Owner berhasil disimpan.',
             ),
             backgroundColor: Color(0xFF047857),
             behavior: SnackBarBehavior.floating,
@@ -145,7 +147,7 @@ class SettingsProfileScreen extends StatelessWidget {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    StoreLogoAvatar(64),
+                    const StoreLogoAvatar(64),
                     const SizedBox(width: 14),
                     Expanded(
                       child: Column(
@@ -206,51 +208,55 @@ class SettingsProfileScreen extends StatelessWidget {
                       alignment: WrapAlignment.spaceBetween,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       spacing: 8,
-                      runSpacing: 6,
+                      runSpacing: 4,
                       children: [
                         const Text(
-                          'Tautan Marketplace & Media Sosial',
+                          'Konfigurasi Tautan Katalog',
                           style: TextStyle(
                             color: Color(0xFF064E3B),
                             fontWeight: FontWeight.w800,
-                            fontSize: 18,
+                            fontSize: 16,
                           ),
                         ),
                         TextButton.icon(
                           onPressed: () => _showEditLinksDialog(context),
-                          icon: const Icon(Icons.edit_outlined, size: 17),
-                          label: const Text('Ubah Link'),
+                          icon: const Icon(Icons.edit_outlined, size: 16),
+                          label: const Text('Ubah'),
                           style: TextButton.styleFrom(
                             foregroundColor: const Color(0xFF047857),
+                            visualDensity: VisualDensity.compact,
                           ),
                         ),
                       ],
                     ),
+                    const SizedBox(height: 4),
+                    const Text(
+                      'Tautan ini otomatis ditampilkan pada halaman Katalog Publik untuk pelanggan.',
+                      style: TextStyle(
+                        color: Color(0xFF64748B),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
                     const SizedBox(height: 12),
-                    _StoreLinkTile(
+                    _ConfigLinkRow(
                       icon: Icons.music_note_rounded,
-                      title: 'TikTok Toko',
-                      subtitle:
-                          tiktokUrl.isNotEmpty
-                              ? '@libasbarokah'
-                              : 'Belum diisi',
+                      label: 'TikTok Shop',
+                      value: tiktokUrl,
                       url: tiktokUrl,
                     ),
-                    const SizedBox(height: 12),
-                    _StoreLinkTile(
+                    const Divider(height: 16, color: Color(0xFFE2E8F0)),
+                    _ConfigLinkRow(
                       icon: Icons.shopping_bag_rounded,
-                      title: 'Shopee Store',
-                      subtitle:
-                          shopeeUrl.isNotEmpty
-                              ? 'Official Store Libas Barokah'
-                              : 'Belum diisi',
+                      label: 'Shopee Store',
+                      value: shopeeUrl,
                       url: shopeeUrl,
                     ),
-                    const SizedBox(height: 12),
-                    _StoreLinkTile(
+                    const Divider(height: 16, color: Color(0xFFE2E8F0)),
+                    _ConfigLinkRow(
                       icon: Icons.chat_rounded,
-                      title: 'WhatsApp Resmi Owner',
-                      subtitle: ownerWa.isNotEmpty ? '+$ownerWa' : 'Belum diisi',
+                      label: 'WhatsApp Owner',
+                      value: ownerWa.isNotEmpty ? '+$ownerWa' : '',
                       url: ownerWa.isNotEmpty ? 'https://wa.me/$ownerWa' : '',
                     ),
                   ],
@@ -272,7 +278,7 @@ class SettingsProfileScreen extends StatelessWidget {
                       style: TextStyle(
                         color: Color(0xFF064E3B),
                         fontWeight: FontWeight.w800,
-                        fontSize: 18,
+                        fontSize: 16,
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -286,8 +292,8 @@ class SettingsProfileScreen extends StatelessWidget {
                       child: Row(
                         children: [
                           Container(
-                            width: 42,
-                            height: 42,
+                            width: 40,
+                            height: 40,
                             decoration: BoxDecoration(
                               color: const Color(0xFF1D4ED8),
                               borderRadius: BorderRadius.circular(12),
@@ -295,6 +301,7 @@ class SettingsProfileScreen extends StatelessWidget {
                             child: const Icon(
                               Icons.account_balance_rounded,
                               color: Colors.white,
+                              size: 20,
                             ),
                           ),
                           const SizedBox(width: 12),
@@ -307,6 +314,7 @@ class SettingsProfileScreen extends StatelessWidget {
                                   style: TextStyle(
                                     color: Color(0xFF0F172A),
                                     fontWeight: FontWeight.w800,
+                                    fontSize: 13.5,
                                     fontFeatures: [
                                       FontFeature.tabularFigures(),
                                     ],
@@ -317,6 +325,7 @@ class SettingsProfileScreen extends StatelessWidget {
                                   'a.n. Toko Libas Barokah',
                                   style: TextStyle(
                                     color: Color(0xFF475569),
+                                    fontSize: 12.5,
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
@@ -345,6 +354,7 @@ class SettingsProfileScreen extends StatelessWidget {
                             icon: const Icon(
                               Icons.copy_rounded,
                               color: Color(0xFF1D4ED8),
+                              size: 20,
                             ),
                           ),
                         ],
@@ -369,17 +379,26 @@ class SettingsProfileScreen extends StatelessWidget {
                       style: TextStyle(
                         color: Color(0xFF064E3B),
                         fontWeight: FontWeight.w800,
-                        fontSize: 18,
+                        fontSize: 16,
                       ),
                     ),
                     const SizedBox(height: 12),
-                    _InfoTile(label: 'Nama Kasir', value: 'Aisyah Ramadhani'),
+                    const _InfoTile(
+                      label: 'Nama Kasir',
+                      value: 'Aisyah Ramadhani',
+                    ),
                     _InfoTile(
                       label: 'Role',
                       value: role == UserRole.owner ? 'Owner' : 'Kasir',
                     ),
-                    _InfoTile(label: 'Shift', value: 'Pagi • 08:00 - 16:00'),
-                    _InfoTile(label: 'Outlet', value: 'Cabang Semarang'),
+                    const _InfoTile(
+                      label: 'Shift',
+                      value: 'Pagi • 08:00 - 16:00',
+                    ),
+                    const _InfoTile(
+                      label: 'Outlet',
+                      value: 'Toko Libas Barokah (Pusat)',
+                    ),
                   ],
                 ),
               ),
@@ -399,7 +418,7 @@ class SettingsProfileScreen extends StatelessWidget {
                       style: TextStyle(
                         color: Color(0xFF064E3B),
                         fontWeight: FontWeight.w800,
-                        fontSize: 18,
+                        fontSize: 16,
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -454,20 +473,20 @@ class SettingsProfileScreen extends StatelessWidget {
   }
 }
 
-class _StoreLinkTile extends StatelessWidget {
-  const _StoreLinkTile({
+class _ConfigLinkRow extends StatelessWidget {
+  const _ConfigLinkRow({
     required this.icon,
-    required this.title,
-    required this.subtitle,
+    required this.label,
+    required this.value,
     required this.url,
   });
 
   final IconData icon;
-  final String title;
-  final String subtitle;
+  final String label;
+  final String value;
   final String url;
 
-  Future<void> _openLink(BuildContext context) async {
+  Future<void> _testOpenLink(BuildContext context) async {
     final trimmed = url.trim();
     final uri = Uri.tryParse(trimmed);
     if (trimmed.isEmpty || uri == null || !uri.hasScheme) {
@@ -475,7 +494,7 @@ class _StoreLinkTile extends StatelessWidget {
         ..hideCurrentSnackBar()
         ..showSnackBar(
           SnackBar(
-            content: Text('Tautan $title belum diisi.'),
+            content: Text('Tautan $label belum diisi.'),
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -488,7 +507,7 @@ class _StoreLinkTile extends StatelessWidget {
         ..hideCurrentSnackBar()
         ..showSnackBar(
           SnackBar(
-            content: Text('Tidak dapat membuka tautan $title.'),
+            content: Text('Tidak dapat membuka tautan $label.'),
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -497,54 +516,51 @@ class _StoreLinkTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: () => _openLink(context),
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: const Color(0xFFF8FAFC),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Colors.green.shade100),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                color: const Color(0xFF064E3B),
-                borderRadius: BorderRadius.circular(12),
+    final isEmpty = value.trim().isEmpty;
+
+    return Row(
+      children: [
+        Icon(icon, color: const Color(0xFF047857), size: 20),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: const TextStyle(
+                  color: Color(0xFF0F172A),
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13.5,
+                ),
               ),
-              child: Icon(icon, color: Colors.white),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      color: Color(0xFF0F172A),
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    style: const TextStyle(
-                      color: Color(0xFF64748B),
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
+              const SizedBox(height: 2),
+              Text(
+                isEmpty ? 'Belum diatur' : value,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: isEmpty
+                      ? const Color(0xFF94A3B8)
+                      : const Color(0xFF64748B),
+                  fontSize: 12,
+                  fontStyle: isEmpty ? FontStyle.italic : FontStyle.normal,
+                ),
               ),
-            ),
-            const Icon(Icons.open_in_new_rounded, color: Color(0xFF064E3B)),
-          ],
+            ],
+          ),
         ),
-      ),
+        IconButton(
+          tooltip: 'Tes buka $label',
+          onPressed: () => _testOpenLink(context),
+          icon: const Icon(
+            Icons.open_in_new_rounded,
+            size: 18,
+            color: Color(0xFF047857),
+          ),
+          visualDensity: VisualDensity.compact,
+        ),
+      ],
     );
   }
 }
