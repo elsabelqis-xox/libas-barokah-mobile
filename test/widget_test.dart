@@ -8,12 +8,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:libas_barokah_mobile/main.dart';
 import 'package:libas_barokah_mobile/models/product.dart';
 import 'package:libas_barokah_mobile/models/transaction.dart';
 import 'package:libas_barokah_mobile/services/app_providers.dart';
 import 'package:libas_barokah_mobile/views/catalog_inventory_screen.dart';
+import 'package:libas_barokah_mobile/views/customer_directory_screen.dart';
 import 'package:libas_barokah_mobile/views/live_assistant_screen.dart';
 import 'package:libas_barokah_mobile/views/pos_checkout_screen.dart';
 import 'package:libas_barokah_mobile/views/public_catalog_screen.dart';
@@ -578,5 +580,91 @@ void main() {
       findsOneWidget,
     );
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('CustomerDirectoryScreen mini-CRM flows cleanly on 320x740', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 740);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final state = AppState();
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppState>.value(
+        value: state,
+        child: const MaterialApp(home: CustomerDirectoryScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Direktori Pelanggan'), findsOneWidget);
+    expect(find.text('RA'), findsOneWidget); // Rina Aulia initials
+    expect(find.text('Rina Aulia'), findsOneWidget);
+    expect(find.text('Ustadz Falah'), findsOneWidget);
+    expect(find.text('Mitra Kosmetik Jaya'), findsOneWidget);
+
+    // Filter chip Santri
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Santri'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ustadz Falah'), findsOneWidget);
+    expect(find.text('Rina Aulia'), findsNothing);
+
+    // Tap card to open Detail Bottom Sheet
+    await tester.tap(find.text('Ustadz Falah'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pilih sebagai Customer POS'), findsOneWidget);
+    expect(find.text('Chat WhatsApp'), findsOneWidget);
+    expect(find.text('Edit'), findsOneWidget);
+    expect(
+      find.text('Belum ada riwayat transaksi untuk pelanggan ini.'),
+      findsOneWidget,
+    );
+
+    // Select for POS from bottom sheet
+    await tester.tap(find.text('Pilih sebagai Customer POS'));
+    await tester.pumpAndSettle();
+    expect(state.selectedCustomer?.name, 'Ustadz Falah');
+    expect(find.text('Sudah Dipilih di POS'), findsOneWidget);
+
+    // Delete button inside bottom sheet clears selectedCustomer when confirmed
+    expect(find.text('Hapus'), findsOneWidget);
+    await tester.tap(find.text('Hapus'));
+    await tester.pumpAndSettle();
+    expect(find.text('Hapus Pelanggan?'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Hapus'));
+    await tester.pumpAndSettle();
+    expect(state.selectedCustomer, isNull);
+    expect(find.text('Ustadz Falah'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('AppState persists added and deleted customers via SharedPreferences', () async {
+    SharedPreferences.setMockInitialValues({});
+
+    final state1 = AppState();
+    await state1.customersLoaded;
+    expect(state1.customers.length, 3);
+
+    state1.addCustomer(name: 'Haji Yusuf', phone: '081299998888');
+    // Wait a tick for async SharedPreferences write
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+
+    // Simulate app restart with a fresh AppState reading from SharedPreferences
+    final state2 = AppState();
+    await state2.customersLoaded;
+    expect(state2.customers.any((c) => c.name == 'Haji Yusuf'), isTrue);
+    expect(state2.selectedCustomer?.name, 'Haji Yusuf');
+
+    // Delete active customer and verify persistence + cleared POS selection
+    final yusuf = state2.customers.firstWhere((c) => c.name == 'Haji Yusuf');
+    state2.deleteCustomer(yusuf.id);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+
+    final state3 = AppState();
+    await state3.customersLoaded;
+    expect(state3.customers.any((c) => c.name == 'Haji Yusuf'), isFalse);
+    expect(state3.selectedCustomer, isNull);
   });
 }

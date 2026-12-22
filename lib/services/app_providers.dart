@@ -1,4 +1,8 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/customer.dart';
 import '../models/product.dart';
@@ -8,7 +12,67 @@ import 'barokah_repository.dart';
 class AppState extends ChangeNotifier {
   AppState()
     : _products = _cloneProducts(const BarokahRepository().products),
-      _customers = _buildDefaultCustomers();
+      _customers = _buildDefaultCustomers() {
+    _customersLoaded = _loadCustomersFromStorage();
+  }
+
+  static const String _customersStorageKey = 'libas_barokah_customers_v1';
+  static const String _selectedCustomerStorageKey =
+      'libas_barokah_selected_customer_id_v1';
+
+  late final Future<void> _customersLoaded;
+  Future<void> get customersLoaded => _customersLoaded;
+
+  Future<void> _loadCustomersFromStorage() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final rawJson = prefs.getString(_customersStorageKey);
+      if (rawJson != null) {
+        final decoded = jsonDecode(rawJson);
+        if (decoded is List) {
+          _customers
+            ..clear()
+            ..addAll(
+              decoded
+                  .whereType<Map>()
+                  .map(
+                    (item) => Customer.fromJson(
+                      Map<String, dynamic>.from(item),
+                    ),
+                  )
+                  .where((c) => c.id.isNotEmpty && c.name.isNotEmpty),
+            );
+        }
+      }
+
+      final selectedId = prefs.getString(_selectedCustomerStorageKey);
+      if (selectedId != null && selectedId.isNotEmpty) {
+        final matchIndex = _customers.indexWhere((c) => c.id == selectedId);
+        _selectedCustomer = matchIndex >= 0 ? _customers[matchIndex] : null;
+      } else {
+        _selectedCustomer = null;
+      }
+      notifyListeners();
+    } catch (_) {
+      // Abaikan jika penyimpanan lokal belum tersedia di lingkungan uji.
+    }
+  }
+
+  Future<void> _persistCustomersToStorage() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final encoded = jsonEncode(_customers.map((c) => c.toJson()).toList());
+      await prefs.setString(_customersStorageKey, encoded);
+      final selectedId = _selectedCustomer?.id;
+      if (selectedId != null && selectedId.isNotEmpty) {
+        await prefs.setString(_selectedCustomerStorageKey, selectedId);
+      } else {
+        await prefs.remove(_selectedCustomerStorageKey);
+      }
+    } catch (_) {
+      // Abaikan jika penyimpanan lokal tidak tersedia.
+    }
+  }
 
   UserRole _role = UserRole.owner;
   ChannelType _channel = ChannelType.whatsappDirect;
@@ -20,6 +84,7 @@ class AppState extends ChangeNotifier {
   final List<Customer> _customers;
   Customer? _selectedCustomer;
   final List<Map<String, dynamic>> _cart = [];
+  final List<Transaction> _transactions = [];
 
   UserRole get role => _role;
   bool get isOwner => _role == UserRole.owner;
@@ -31,6 +96,7 @@ class AppState extends ChangeNotifier {
   List<Customer> get customers => List.unmodifiable(_customers);
   Customer? get selectedCustomer => _selectedCustomer;
   List<Map<String, dynamic>> get cart => List.unmodifiable(_cart);
+  List<Transaction> get transactions => List.unmodifiable(_transactions);
 
   static String normalizeIndonesianPhone(String rawPhone) {
     final digits = rawPhone.replaceAll(RegExp(r'\D'), '');
@@ -88,6 +154,7 @@ class AppState extends ChangeNotifier {
       return;
     }
     _selectedCustomer = customer;
+    unawaited(_persistCustomersToStorage());
     notifyListeners();
   }
 
@@ -168,7 +235,52 @@ class AppState extends ChangeNotifier {
     for (final item in transaction.items) {
       _applyStockDeduction(item.variant.id, item.quantity);
     }
+    _transactions.insert(0, transaction);
     _cart.clear();
+    notifyListeners();
+  }
+
+  void updateCustomer({
+    required String id,
+    required String name,
+    required String phone,
+    required CustomerType type,
+  }) {
+    final trimmedName = name.trim();
+    final trimmedPhone = phone.trim();
+    if (trimmedName.isEmpty || trimmedPhone.isEmpty) {
+      return;
+    }
+
+    final index = _customers.indexWhere((customer) => customer.id == id);
+    if (index < 0) {
+      return;
+    }
+
+    final updated = Customer(
+      id: id,
+      name: trimmedName,
+      phone: trimmedPhone,
+      type: type,
+    );
+    _customers[index] = updated;
+    if (_selectedCustomer?.id == id) {
+      _selectedCustomer = updated;
+    }
+    unawaited(_persistCustomersToStorage());
+    notifyListeners();
+  }
+
+  void deleteCustomer(String id) {
+    final beforeLength = _customers.length;
+    _customers.removeWhere((customer) => customer.id == id);
+    if (_customers.length == beforeLength) {
+      return;
+    }
+    if (_selectedCustomer?.id == id) {
+      _selectedCustomer = null;
+    }
+    unawaited(_persistCustomersToStorage());
     notifyListeners();
   }
 
@@ -206,6 +318,7 @@ class AppState extends ChangeNotifier {
       _selectedCustomer = newCustomer;
     }
 
+    unawaited(_persistCustomersToStorage());
     notifyListeners();
   }
 
