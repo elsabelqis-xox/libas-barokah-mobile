@@ -973,15 +973,12 @@ class _CatalogHighlightChip extends StatelessWidget {
         children: [
           Icon(icon, size: 14, color: const Color(0xFF047857)),
           const SizedBox(width: 5),
-          Flexible(
-            child: Text(
-              label,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: Color(0xFF064E3B),
-                fontSize: 11.5,
-                fontWeight: FontWeight.w700,
-              ),
+          Text(
+            label,
+            style: const TextStyle(
+              color: Color(0xFF064E3B),
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ],
