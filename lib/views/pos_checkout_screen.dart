@@ -42,9 +42,6 @@ class PosCheckoutScreen extends StatefulWidget {
 }
 
 class _PosCheckoutScreenState extends State<PosCheckoutScreen> {
-  static const String _tiktokStoreUrl =
-      'https://www.tiktok.com/@libasbarokah?_r=1&_t=ZS-9B5AV2xTZDC';
-  static const String _shopeeStoreUrl = 'https://id.shp.ee/Kzwym7k4';
   static const String _storeBankAccountNumber = '646501013284536';
   static const String _storeBankAccountOwner = 'Toko Libas Barokah';
   static const String _storeWhatsAppNumber = '6287866141966';
@@ -1482,7 +1479,10 @@ Terima kasih atas kepercayaan Anda!
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton.icon(
-                  onPressed: () => _launchStoreLink(_tiktokStoreUrl),
+                  onPressed:
+                      () => _launchStoreLink(
+                        context.read<AppState>().tiktokStoreUrl,
+                      ),
                   icon: const Icon(Icons.open_in_new_rounded, size: 17),
                   label: const FittedBox(
                     fit: BoxFit.scaleDown,
@@ -1566,7 +1566,10 @@ Terima kasih atas kepercayaan Anda!
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton.icon(
-                  onPressed: () => _launchStoreLink(_shopeeStoreUrl),
+                  onPressed:
+                      () => _launchStoreLink(
+                        context.read<AppState>().shopeeStoreUrl,
+                      ),
                   icon: const Icon(Icons.open_in_new_rounded, size: 17),
                   label: const FittedBox(
                     fit: BoxFit.scaleDown,

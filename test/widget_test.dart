@@ -534,4 +534,49 @@ void main() {
     expect(find.textContaining('7 pcs • Peci Rotan'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('PublicCatalogScreen syncs TikTok, Shopee, and Chat WA Owner links on 320x740', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 740);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final state = AppState();
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppState>.value(
+        value: state,
+        child: const MaterialApp(home: PublicCatalogScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('TikTok Shop'), findsOneWidget);
+    expect(find.text('Shopee'), findsOneWidget);
+    expect(find.text('Chat WA Owner'), findsOneWidget);
+
+    // Phone normalization in AppState
+    state.updateStoreLinks(ownerWhatsApp: '0812-3456-7890');
+    expect(state.ownerWhatsAppNumber, '6281234567890');
+
+    // Clearing URL & WA in provider shows friendly SnackBars instead of crashing
+    state.updateStoreLinks(tiktokUrl: '', shopeeUrl: '', ownerWhatsApp: '');
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('TikTok Shop'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Tautan TikTok Shop belum diisi di menu Pengaturan.'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Chat WA Owner'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Nomor WhatsApp Owner belum diisi di menu Pengaturan.'),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
 }

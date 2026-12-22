@@ -755,9 +755,84 @@ Mohon info ketersediaan & konfirmasi ya Kak. Terima kasih!
     }
   }
 
+  Future<void> _launchExternalStoreLink({
+    required String label,
+    required String rawUrl,
+  }) async {
+    final trimmed = rawUrl.trim();
+    final uri = Uri.tryParse(trimmed);
+    if (trimmed.isEmpty || uri == null || !uri.hasScheme) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text('Tautan $label belum diisi di menu Pengaturan.'),
+            behavior: SnackBarBehavior.floating,
+            duration: const Duration(seconds: 2),
+          ),
+        );
+      return;
+    }
+
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } else if (mounted) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text('Tidak dapat membuka tautan $label di perangkat ini.'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+    }
+  }
+
+  Future<void> _launchOwnerWhatsAppChat(String rawPhone) async {
+    final normalized = AppState.normalizeIndonesianPhone(rawPhone);
+    if (normalized.isEmpty) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Nomor WhatsApp Owner belum diisi di menu Pengaturan.',
+            ),
+            behavior: SnackBarBehavior.floating,
+            duration: Duration(seconds: 2),
+          ),
+        );
+      return;
+    }
+
+    const intro =
+        'Halo Toko Libas Barokah, saya mau tanya-tanya produk yang ready.';
+    final uri = Uri.parse(
+      'https://wa.me/$normalized?text=${Uri.encodeComponent(intro)}',
+    );
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } else if (mounted) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Tidak dapat membuka WhatsApp di perangkat ini.'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final allProducts = context.watch<AppState>().products;
+    final appState = context.watch<AppState>();
+    final allProducts = appState.products;
+    final tiktokUrl = appState.tiktokStoreUrl;
+    final shopeeUrl = appState.shopeeStoreUrl;
+    final ownerWa = appState.ownerWhatsAppNumber;
     final filteredProducts = _filterProducts(allProducts);
 
     return Scaffold(
@@ -959,6 +1034,59 @@ Mohon info ketersediaan & konfirmasi ya Kak. Terima kasih!
                                   ),
                                 );
                               }).toList(),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Wrap(
+                          spacing: 8,
+                          runSpacing: 6,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            const Text(
+                              'Kunjungi toko:',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                                color: Color(0xFF64748B),
+                              ),
+                            ),
+                            _MarketplaceLinkChip(
+                              icon: Icons.music_note_rounded,
+                              label: 'TikTok Shop',
+                              bg: const Color(0xFF0F172A),
+                              fg: Colors.white,
+                              iconColor: const Color(0xFFFB7185),
+                              onTap:
+                                  () => _launchExternalStoreLink(
+                                    label: 'TikTok Shop',
+                                    rawUrl: tiktokUrl,
+                                  ),
+                            ),
+                            _MarketplaceLinkChip(
+                              icon: Icons.shopping_bag_rounded,
+                              label: 'Shopee',
+                              bg: const Color(0xFFFFF7ED),
+                              fg: const Color(0xFF9A3412),
+                              iconColor: const Color(0xFFEA580C),
+                              borderColor: const Color(0xFFFDBA74),
+                              onTap:
+                                  () => _launchExternalStoreLink(
+                                    label: 'Shopee',
+                                    rawUrl: shopeeUrl,
+                                  ),
+                            ),
+                            _MarketplaceLinkChip(
+                              icon: Icons.chat_rounded,
+                              label: 'Chat WA Owner',
+                              bg: const Color(0xFFF0FDF4),
+                              fg: const Color(0xFF166534),
+                              iconColor: const Color(0xFF16A34A),
+                              borderColor: const Color(0xFF86EFAC),
+                              onTap: () => _launchOwnerWhatsAppChat(ownerWa),
+                            ),
+                          ],
                         ),
                       ),
                     ],
@@ -1948,6 +2076,65 @@ class _VariantSelectorBottomSheetState
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MarketplaceLinkChip extends StatelessWidget {
+  const _MarketplaceLinkChip({
+    required this.icon,
+    required this.label,
+    required this.bg,
+    required this.fg,
+    required this.iconColor,
+    required this.onTap,
+    this.borderColor,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color bg;
+  final Color fg;
+  final Color iconColor;
+  final Color? borderColor;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: bg,
+      borderRadius: BorderRadius.circular(999),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(999),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(999),
+            border:
+                borderColor != null ? Border.all(color: borderColor!) : null,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 13.5, color: iconColor),
+              const SizedBox(width: 4),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: fg,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(width: 3),
+              Icon(Icons.open_in_new_rounded, size: 11, color: fg),
+            ],
+          ),
         ),
       ),
     );

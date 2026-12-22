@@ -11,9 +11,113 @@ import '../widgets/store_tagline.dart';
 class SettingsProfileScreen extends StatelessWidget {
   const SettingsProfileScreen({super.key});
 
+  Future<void> _showEditLinksDialog(BuildContext context) async {
+    final state = context.read<AppState>();
+    final tiktokController = TextEditingController(text: state.tiktokStoreUrl);
+    final shopeeController = TextEditingController(text: state.shopeeStoreUrl);
+    final waController = TextEditingController(text: state.ownerWhatsAppNumber);
+
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          title: const Text(
+            'Edit Tautan Toko',
+            style: TextStyle(
+              color: Color(0xFF064E3B),
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          content: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 360),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: tiktokController,
+                  keyboardType: TextInputType.url,
+                  decoration: const InputDecoration(
+                    labelText: 'URL TikTok Shop / Profil',
+                    hintText: 'https://www.tiktok.com/@...',
+                    prefixIcon: Icon(Icons.music_note_rounded),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: shopeeController,
+                  keyboardType: TextInputType.url,
+                  decoration: const InputDecoration(
+                    labelText: 'URL Shopee Store',
+                    hintText: 'https://id.shp.ee/...',
+                    prefixIcon: Icon(Icons.shopping_bag_rounded),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: waController,
+                  keyboardType: TextInputType.phone,
+                  decoration: const InputDecoration(
+                    labelText: 'No. WhatsApp Owner',
+                    hintText: '0878-6614-1966',
+                    prefixIcon: Icon(Icons.chat_rounded),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Batal'),
+            ),
+            FilledButton(
+              onPressed: () {
+                state.updateStoreLinks(
+                  tiktokUrl: tiktokController.text,
+                  shopeeUrl: shopeeController.text,
+                  ownerWhatsApp: waController.text,
+                );
+                Navigator.pop(dialogContext, true);
+              },
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFF064E3B),
+              ),
+              child: const Text('Simpan'),
+            ),
+          ],
+        );
+      },
+    );
+
+    tiktokController.dispose();
+    shopeeController.dispose();
+    waController.dispose();
+
+    if (saved == true && context.mounted) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Tautan TikTok, Shopee & WhatsApp Owner berhasil disimpan.',
+            ),
+            backgroundColor: Color(0xFF047857),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final role = context.watch<AppState>().role;
+    final appState = context.watch<AppState>();
+    final role = appState.role;
+    final tiktokUrl = appState.tiktokStoreUrl;
+    final shopeeUrl = appState.shopeeStoreUrl;
+    final ownerWa = appState.ownerWhatsAppNumber;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
@@ -98,35 +202,56 @@ class SettingsProfileScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Tautan Marketplace & Media Sosial',
-                      style: TextStyle(
-                        color: Color(0xFF064E3B),
-                        fontWeight: FontWeight.w800,
-                        fontSize: 18,
-                      ),
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: [
+                        const Text(
+                          'Tautan Marketplace & Media Sosial',
+                          style: TextStyle(
+                            color: Color(0xFF064E3B),
+                            fontWeight: FontWeight.w800,
+                            fontSize: 18,
+                          ),
+                        ),
+                        TextButton.icon(
+                          onPressed: () => _showEditLinksDialog(context),
+                          icon: const Icon(Icons.edit_outlined, size: 17),
+                          label: const Text('Ubah Link'),
+                          style: TextButton.styleFrom(
+                            foregroundColor: const Color(0xFF047857),
+                          ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 12),
                     _StoreLinkTile(
                       icon: Icons.music_note_rounded,
                       title: 'TikTok Toko',
-                      subtitle: '@libasbarokah',
-                      url:
-                          'https://www.tiktok.com/@libasbarokah?_r=1&_t=ZS-9B5AV2xTZDC',
+                      subtitle:
+                          tiktokUrl.isNotEmpty
+                              ? '@libasbarokah'
+                              : 'Belum diisi',
+                      url: tiktokUrl,
                     ),
                     const SizedBox(height: 12),
                     _StoreLinkTile(
                       icon: Icons.shopping_bag_rounded,
                       title: 'Shopee Store',
-                      subtitle: 'Official Store Libas Barokah',
-                      url: 'https://id.shp.ee/Kzwym7k4',
+                      subtitle:
+                          shopeeUrl.isNotEmpty
+                              ? 'Official Store Libas Barokah'
+                              : 'Belum diisi',
+                      url: shopeeUrl,
                     ),
                     const SizedBox(height: 12),
-                    const _StoreLinkTile(
+                    _StoreLinkTile(
                       icon: Icons.chat_rounded,
                       title: 'WhatsApp Resmi Owner',
-                      subtitle: '+62 878-6614-1966',
-                      url: 'https://wa.me/6287866141966',
+                      subtitle: ownerWa.isNotEmpty ? '+$ownerWa' : 'Belum diisi',
+                      url: ownerWa.isNotEmpty ? 'https://wa.me/$ownerWa' : '',
                     ),
                   ],
                 ),
@@ -342,17 +467,38 @@ class _StoreLinkTile extends StatelessWidget {
   final String subtitle;
   final String url;
 
-  Future<void> _openLink() async {
-    final uri = Uri.parse(url);
+  Future<void> _openLink(BuildContext context) async {
+    final trimmed = url.trim();
+    final uri = Uri.tryParse(trimmed);
+    if (trimmed.isEmpty || uri == null || !uri.hasScheme) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text('Tautan $title belum diisi.'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      return;
+    }
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } else if (context.mounted) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text('Tidak dapat membuka tautan $title.'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      onTap: _openLink,
+      onTap: () => _openLink(context),
       borderRadius: BorderRadius.circular(16),
       child: Container(
         padding: const EdgeInsets.all(14),

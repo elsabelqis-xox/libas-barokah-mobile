@@ -12,6 +12,10 @@ class AppState extends ChangeNotifier {
 
   UserRole _role = UserRole.owner;
   ChannelType _channel = ChannelType.whatsappDirect;
+  String _tiktokStoreUrl =
+      'https://www.tiktok.com/@libasbarokah?_r=1&_t=ZS-9B5AV2xTZDC';
+  String _shopeeStoreUrl = 'https://id.shp.ee/Kzwym7k4';
+  String _ownerWhatsAppNumber = '6287866141966';
   final List<Product> _products;
   final List<Customer> _customers;
   Customer? _selectedCustomer;
@@ -20,10 +24,56 @@ class AppState extends ChangeNotifier {
   UserRole get role => _role;
   bool get isOwner => _role == UserRole.owner;
   ChannelType get channel => _channel;
+  String get tiktokStoreUrl => _tiktokStoreUrl;
+  String get shopeeStoreUrl => _shopeeStoreUrl;
+  String get ownerWhatsAppNumber => _ownerWhatsAppNumber;
   List<Product> get products => List.unmodifiable(_products);
   List<Customer> get customers => List.unmodifiable(_customers);
   Customer? get selectedCustomer => _selectedCustomer;
   List<Map<String, dynamic>> get cart => List.unmodifiable(_cart);
+
+  static String normalizeIndonesianPhone(String rawPhone) {
+    final digits = rawPhone.replaceAll(RegExp(r'\D'), '');
+    if (digits.isEmpty) {
+      return '';
+    }
+    if (digits.startsWith('0')) {
+      return '62${digits.substring(1)}';
+    }
+    return digits;
+  }
+
+  void updateStoreLinks({
+    String? tiktokUrl,
+    String? shopeeUrl,
+    String? ownerWhatsApp,
+  }) {
+    var changed = false;
+    if (tiktokUrl != null) {
+      final trimmed = tiktokUrl.trim();
+      if (_tiktokStoreUrl != trimmed) {
+        _tiktokStoreUrl = trimmed;
+        changed = true;
+      }
+    }
+    if (shopeeUrl != null) {
+      final trimmed = shopeeUrl.trim();
+      if (_shopeeStoreUrl != trimmed) {
+        _shopeeStoreUrl = trimmed;
+        changed = true;
+      }
+    }
+    if (ownerWhatsApp != null) {
+      final normalized = normalizeIndonesianPhone(ownerWhatsApp);
+      if (_ownerWhatsAppNumber != normalized) {
+        _ownerWhatsAppNumber = normalized;
+        changed = true;
+      }
+    }
+    if (changed) {
+      notifyListeners();
+    }
+  }
 
   void setRole(UserRole value) {
     if (_role == value) {
