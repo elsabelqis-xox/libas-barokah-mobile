@@ -11,8 +11,13 @@ import 'package:provider/provider.dart';
 
 import 'package:libas_barokah_mobile/main.dart';
 import 'package:libas_barokah_mobile/models/product.dart';
+import 'package:libas_barokah_mobile/models/transaction.dart';
 import 'package:libas_barokah_mobile/services/app_providers.dart';
+import 'package:libas_barokah_mobile/views/catalog_inventory_screen.dart';
+import 'package:libas_barokah_mobile/views/live_assistant_screen.dart';
 import 'package:libas_barokah_mobile/views/pos_checkout_screen.dart';
+import 'package:libas_barokah_mobile/views/public_catalog_screen.dart';
+import 'package:libas_barokah_mobile/views/velocity_analytics_screen.dart';
 
 void main() {
   testWidgets('Login screen renders the Libas Barokah branding', (
@@ -95,9 +100,14 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Guest can open PublicCatalogScreen and filter items without HPP', (
+  testWidgets('Guest can open PublicCatalogScreen TikTok Showcase without HPP', (
     WidgetTester tester,
   ) async {
+    tester.view.physicalSize = const Size(320, 740);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     await tester.pumpWidget(const MyApp());
 
     final customerTab = find.text('Pelanggan');
@@ -115,22 +125,39 @@ void main() {
     await tester.pump(const Duration(milliseconds: 350));
 
     expect(find.text('Katalog Toko Libas Barokah'), findsOneWidget);
-    expect(find.text('Sarung Lamiri Ijo Premium'), findsWidgets);
+    expect(find.text('Sarung Lamiri MST Rayon'), findsOneWidget);
     expect(find.textContaining('HPP'), findsNothing);
     expect(find.textContaining('Margin'), findsNothing);
 
-    final addButton = find.text('+ Pesan').first;
-    await tester.ensureVisible(addButton);
-    await tester.pump();
-    await tester.tap(addButton);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 200));
+    // Tap Peci Rotan card to open TikTok Showcase variant selector sheet
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Peci Rotan'));
+    await tester.pumpAndSettle();
+    final peciCard = find.text('Peci Rotan Gorontalo Standar');
+    expect(peciCard, findsOneWidget);
+    await tester.tap(peciCard);
+    await tester.pumpAndSettle();
 
-    final cartButton = find.text('Keranjang & WA');
-    expect(cartButton, findsOneWidget);
-    await tester.tap(cartButton);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.text('Panduan ukuran'), findsOneWidget);
+    expect(find.text('No. 2'), findsOneWidget);
+    expect(find.text('No. 12'), findsOneWidget);
+    expect(find.text('Catatan Pembeli (Opsional)'), findsOneWidget);
+
+    // Open size guide dialog
+    await tester.tap(find.text('Panduan ukuran'));
+    await tester.pumpAndSettle();
+    expect(find.text('Panduan Ukuran Peci Rotan'), findsOneWidget);
+    expect(find.text('≈ 52 cm'), findsOneWidget);
+    expect(find.text('≈ 62 cm'), findsOneWidget);
+    await tester.tap(find.text('Mengerti'));
+    await tester.pumpAndSettle();
+
+    // Tap Beli Sekarang -> opens Cart & WA sheet with Bank BRI card
+    await tester.tap(find.text('Beli Sekarang'));
+    await tester.pumpAndSettle();
+
+    final cartList = find.byType(ListView).last;
+    await tester.drag(cartList, const Offset(0, -400));
+    await tester.pumpAndSettle();
 
     expect(find.text('BANK BRI'), findsOneWidget);
     expect(find.text('646501013284536'), findsOneWidget);
@@ -139,6 +166,56 @@ void main() {
       find.text('Pesan & Kirim Bukti Transfer ke WA Owner'),
       findsOneWidget,
     );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Seller Center inventory form renders cleanly on 320x740', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 740);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final state = AppState();
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppState>.value(
+        value: state,
+        child: const MaterialApp(home: CatalogInventoryScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('7 produk induk • Single Source of Truth'), findsOneWidget);
+    await tester.tap(find.text('Tambah Produk / Stok'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tambah Produk Baru'), findsOneWidget);
+    expect(find.text('Info Dasar'), findsOneWidget);
+    expect(find.text('Tambah Varian'), findsOneWidget);
+
+    final addVariantBtn = find.text('Tambah Varian');
+    await tester.ensureVisible(addVariantBtn);
+    await tester.pumpAndSettle();
+    await tester.tap(addVariantBtn);
+    await tester.pumpAndSettle();
+    expect(find.text('Varian (2)'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('PublicCatalogScreen shows all 7 parent products', (
+    WidgetTester tester,
+  ) async {
+    final state = AppState();
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppState>.value(
+        value: state,
+        child: const MaterialApp(home: PublicCatalogScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(state.products.length, 7);
+    expect(find.text('Sarung Lamiri MST Rayon'), findsOneWidget);
   });
 
   testWidgets('POS checkout renders desktop split layout and respects RBAC', (
@@ -244,31 +321,31 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // 1. Category filter & real-time search
-      await tester.tap(find.widgetWithText(ChoiceChip, 'Peci / Songkok'));
+      // 1. Category filter (no Batik & Lainnya) & real-time search
+      expect(find.widgetWithText(ChoiceChip, 'Batik & Lainnya'), findsNothing);
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Peci Rotan'));
       await tester.pumpAndSettle();
-      expect(find.text('Peci Rotan Gorontalo Super Premium'), findsWidgets);
-      expect(find.text('Sarung Lamiri Ijo Premium'), findsNothing);
+      expect(find.text('Peci Rotan Gorontalo Super Premium'), findsOneWidget);
+      expect(find.text('Sarung Lamiri MST Rayon'), findsNothing);
 
       final searchField = find.widgetWithText(
         TextField,
         'Cari produk, motif, ukuran, atau SKU...',
       );
-      await tester.enterText(searchField, 'PRG-SP-5');
+      await tester.enterText(searchField, 'PRG-STD-CS');
       await tester.pumpAndSettle();
-      // Only 1 variant matches (stockQuantity = 1, sellingPrice = 150000)
-      expect(find.text('1 varian'), findsOneWidget);
+      // Only 1 parent product matches
+      expect(find.text('1 produk'), findsOneWidget);
 
-      // 2. Click product card to add to cart; clicking again hits stock limit (1)
-      await tester.tap(find.text('Peci Rotan Gorontalo Super Premium').first);
+      // 2. Click product card -> opens Variant Picker Bottom Sheet -> add to cart POS
+      await tester.tap(find.text('Peci Rotan Gorontalo Standar').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Panduan ukuran'), findsOneWidget);
+      expect(find.text('Catatan Pembeli (Opsional)'), findsOneWidget);
+      await tester.tap(find.text('Tambah ke Keranjang POS'));
       await tester.pumpAndSettle();
       expect(state.cart.length, 1);
       expect(state.cart.first['quantity'], 1);
-
-      await tester.tap(find.text('Peci Rotan Gorontalo Super Premium').first);
-      await tester.pumpAndSettle();
-      expect(state.cart.first['quantity'], 1);
-      expect(find.textContaining('Maksimal stok tersedia'), findsOneWidget);
 
       // 3. Payment quick nominal & automatic change (150.000 price, pay 200.000 -> change 50.000)
       final chip200 = find.widgetWithText(ActionChip, 'Rp 200rb');
@@ -313,8 +390,8 @@ void main() {
       expect(find.text('Kirim WA'), findsOneWidget);
       expect(find.text('Ringkasan Internal Owner'), findsNothing);
 
-      // 5. Stock deducted from provider & cart reset
-      expect(state.findVariantById('peci-super-5')?.stockQuantity, 0);
+      // 5. Stock deducted from provider (6 -> 5) & cart reset
+      expect(state.findVariantById('peci-std-coklat-spesial')?.stockQuantity, 5);
       expect(state.cart, isEmpty);
 
       await tester.tap(find.text('Tutup'));
@@ -370,6 +447,91 @@ void main() {
     await tester.enterText(waField, '+0812-3456 789');
     await tester.pumpAndSettle();
     expect(find.text('Format WA: 628123456789'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('LiveAssistantScreen shows 3 Peci tiers, Sarung showcase, and no stale filters on 320x740', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 740);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final state = AppState();
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppState>.value(
+        value: state,
+        child: const MaterialApp(home: LiveAssistantScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // No stale filters
+    expect(find.text('Semi Sutra'), findsNothing);
+    expect(find.widgetWithText(ChoiceChip, 'Full Sutra'), findsOneWidget);
+    expect(find.widgetWithText(ChoiceChip, 'Mesres'), findsOneWidget);
+    expect(find.widgetWithText(ChoiceChip, 'Rayon'), findsOneWidget);
+
+    // 3 Peci tiers displayed
+    expect(find.text('Peci Rotan Gorontalo Standar'), findsOneWidget);
+    expect(find.text('Peci Rotan Gorontalo Premium'), findsOneWidget);
+    expect(find.text('Peci Rotan Gorontalo Super Premium'), findsOneWidget);
+
+    // Open variant picker sheet from Peci card
+    await tester.tap(find.text('Peci Rotan Gorontalo Standar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tambah'), findsNothing);
+    expect(find.text('Masukkan ke Keranjang POS'), findsOneWidget);
+    await tester.tap(find.text('Masukkan ke Keranjang POS'));
+    await tester.pumpAndSettle();
+    expect(state.cart.length, 1);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('VelocityAnalyticsScreen syncs 7 parent products live from AppState on 320x740', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 740);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final state = AppState();
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppState>.value(
+        value: state,
+        child: MaterialApp(home: VelocityAnalyticsScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // No stale name
+    expect(find.textContaining('Peci Rotan Super No. 7'), findsNothing);
+
+    // 7 parent products & live badges
+    expect(find.text('7 produk induk • Live'), findsOneWidget);
+    expect(find.text('Sarung Lamiri MST Rayon'), findsOneWidget);
+    expect(find.text('Sarung Ketjubung Style SGD Gold'), findsOneWidget);
+    expect(find.text('Fast-Moving'), findsWidgets);
+    expect(find.text('Stable'), findsWidgets);
+    expect(find.text('Slow-Moving'), findsOneWidget);
+    expect(find.textContaining('/ week'), findsWidgets);
+    expect(find.textContaining('Runway:'), findsWidgets);
+
+    // Live stock sync: initial Peci Rotan Super Premium totalStock = 9 (4 + 5)
+    expect(find.textContaining('9 pcs • Peci Rotan'), findsOneWidget);
+    final superPremiumVariant = state.findVariantById('peci-sp-coklat-spesial')!;
+    state.completeTransaction(
+      Transaction(
+        items: [TransactionItem(variant: superPremiumVariant, quantity: 2)],
+        channelType: ChannelType.offlineStore,
+        createdAt: DateTime.now(),
+        customerName: 'Test',
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('7 pcs • Peci Rotan'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

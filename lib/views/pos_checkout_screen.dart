@@ -8,13 +8,13 @@ import '../models/customer.dart';
 import '../models/product.dart';
 import '../models/transaction.dart';
 import '../services/app_providers.dart';
+import '../widgets/product_variant_picker_sheet.dart';
 import '../widgets/store_logo_avatar.dart';
 
 enum _PosCategoryFilter {
   all('Semua'),
   sarung('Sarung'),
-  peci('Peci / Songkok'),
-  batik('Batik & Lainnya');
+  peci('Peci Rotan');
 
   const _PosCategoryFilter(this.label);
   final String label;
@@ -99,24 +99,93 @@ class _PosCheckoutScreenState extends State<PosCheckoutScreen> {
   }
 
   bool _matchesCategoryFilter(Product product, _PosCategoryFilter filter) {
-    final text = '${product.name} ${product.brand}'.toLowerCase();
     switch (filter) {
       case _PosCategoryFilter.all:
         return true;
       case _PosCategoryFilter.sarung:
-        return product.categoryId == 1 || text.contains('sarung');
+        return !product.isPeciRotan;
       case _PosCategoryFilter.peci:
-        return product.categoryId == 2 ||
-            text.contains('peci') ||
-            text.contains('songkok') ||
-            text.contains('rotan');
-      case _PosCategoryFilter.batik:
-        return product.categoryId == 3 ||
-            (!text.contains('sarung') &&
-                !text.contains('peci') &&
-                !text.contains('songkok') &&
-                !text.contains('rotan'));
+        return product.isPeciRotan;
     }
+  }
+
+  void _openPosVariantPicker(Product product) {
+    ProductVariantPickerSheet.show(
+      context: context,
+      product: product,
+      idrFormat: currencyFormatter,
+      showSecondaryButton: false,
+      primaryLabel: 'Tambah ke Keranjang POS',
+      onConfirm: ({
+        required ProductVariant variant,
+        required int quantity,
+        required String? selectedSize,
+        required String buyerNote,
+        required bool isPrimaryAction,
+      }) {
+        final state = context.read<AppState>();
+        final liveVariant = state.findVariantById(variant.id) ?? variant;
+        final currentInCart = _cartQuantityForVariant(state.cart, variant.id);
+        final available = liveVariant.stockQuantity;
+
+        if (available <= 0) {
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(
+              SnackBar(
+                content: Text(
+                  'Stok "${product.name} (${variant.name})" sedang habis.',
+                ),
+                backgroundColor: const Color(0xFFB91C1C),
+                behavior: SnackBarBehavior.floating,
+              ),
+            );
+          return;
+        }
+
+        final remaining = available - currentInCart;
+        if (remaining <= 0) {
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(
+              SnackBar(
+                content: Text(
+                  'Maksimal stok tersedia ($available pcs) untuk "${product.name} (${variant.name})".',
+                ),
+                backgroundColor: const Color(0xFFB45309),
+                behavior: SnackBarBehavior.floating,
+              ),
+            );
+          return;
+        }
+
+        final addedQty = quantity.clamp(1, remaining);
+        final chosenVariant =
+            selectedSize != null && selectedSize.isNotEmpty
+                ? liveVariant.copyWith(sizeNumber: selectedSize)
+                : liveVariant;
+        state.addToCart(chosenVariant, quantity: addedQty);
+
+        final sizeInfo =
+            selectedSize != null && selectedSize.isNotEmpty
+                ? ' • No. $selectedSize'
+                : '';
+        final noteInfo =
+            buyerNote.trim().isNotEmpty ? ' • Catatan: ${buyerNote.trim()}' : '';
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(
+                '${product.name} (${variant.name}$sizeInfo) ×$addedQty masuk keranjang POS$noteInfo.',
+              ),
+              backgroundColor: const Color(0xFF047857),
+              behavior: SnackBarBehavior.floating,
+              duration: const Duration(seconds: 2),
+            ),
+          );
+      },
+    );
   }
 
   int _cartQuantityForVariant(List<Map<String, dynamic>> cart, String id) {
@@ -127,59 +196,6 @@ class _PosCheckoutScreenState extends State<PosCheckoutScreen> {
       }
     }
     return 0;
-  }
-
-  void _addVariantToCart(ProductVariant variant, String productName) {
-    final state = context.read<AppState>();
-    final liveVariant = state.findVariantById(variant.id) ?? variant;
-    final availableStock = liveVariant.stockQuantity;
-    final currentInCart = _cartQuantityForVariant(state.cart, variant.id);
-
-    if (availableStock <= 0) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(
-              'Stok "$productName (${_formatSizeLabel(variant.sizeNumber)})" sedang habis.',
-            ),
-            backgroundColor: const Color(0xFFB91C1C),
-            behavior: SnackBarBehavior.floating,
-            duration: const Duration(seconds: 2),
-          ),
-        );
-      return;
-    }
-
-    if (currentInCart >= availableStock) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(
-              'Maksimal stok tersedia ($availableStock pcs) untuk "$productName (${_formatSizeLabel(variant.sizeNumber)})".',
-            ),
-            backgroundColor: const Color(0xFFB45309),
-            behavior: SnackBarBehavior.floating,
-            duration: const Duration(seconds: 2),
-          ),
-        );
-      return;
-    }
-
-    state.addToCart(liveVariant, quantity: 1);
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            '$productName (${_formatSizeLabel(variant.sizeNumber)}) ditambahkan ke keranjang.',
-          ),
-          backgroundColor: const Color(0xFF047857),
-          behavior: SnackBarBehavior.floating,
-          duration: const Duration(seconds: 2),
-        ),
-      );
   }
 
   void _setAmountPaid(double amount) {
@@ -1136,8 +1152,6 @@ Terima kasih atas kepercayaan Anda!
     switch (fabricMaterial.toLowerCase()) {
       case 'full_sutra_basah':
         return 'Full Sutra';
-      case 'semi_sutra':
-        return 'Semi Sutra';
       case 'mesres':
         return 'Mesres';
       case 'rayon':
@@ -1658,19 +1672,20 @@ Terima kasih atas kepercayaan Anda!
 
   Widget _buildQuickAddCard(AppState state) {
     final normalizedQuery = _productSearchQuery.trim().toLowerCase();
-    final filteredEntries =
+    final filteredProducts =
         state.products
             .where((p) => _matchesCategoryFilter(p, _selectedCategory))
-            .expand(
-              (product) => product.variants.map(
-                (variant) => (product: product, variant: variant),
-              ),
-            )
-            .where((entry) {
+            .where((product) {
               if (normalizedQuery.isEmpty) return true;
-              final haystack =
-                  '${entry.product.name} ${entry.product.brand} ${entry.variant.colorPattern} ${entry.variant.sizeNumber} ${entry.variant.fabricMaterial} ${entry.variant.sku}'
-                      .toLowerCase();
+              final haystack = [
+                product.name,
+                product.brand,
+                product.productType,
+                product.materialLabel,
+                ...product.variants.map(
+                  (v) => '${v.colorPattern} ${v.sizeNumber} ${v.sku}',
+                ),
+              ].join(' ').toLowerCase();
               return haystack.contains(normalizedQuery);
             })
             .toList();
@@ -1724,7 +1739,7 @@ Terima kasih atas kepercayaan Anda!
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   _TinyPill(
-                    label: '${filteredEntries.length} varian',
+                    label: '${filteredProducts.length} produk',
                     bg: const Color(0xFFECFDF5),
                     fg: const Color(0xFF065F46),
                     borderColor: const Color(0xFFA7F3D0),
@@ -1845,7 +1860,7 @@ Terima kasih atas kepercayaan Anda!
             ),
           ),
           const SizedBox(height: 12),
-          if (filteredEntries.isEmpty)
+          if (filteredProducts.isEmpty)
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
               decoration: BoxDecoration(
@@ -1887,16 +1902,14 @@ Terima kasih atas kepercayaan Anda!
                   spacing: spacing,
                   runSpacing: spacing,
                   children:
-                      filteredEntries.map((entry) {
-                        final product = entry.product;
-                        final variant = entry.variant;
-                        final qtyInCart = _cartQuantityForVariant(
-                          state.cart,
-                          variant.id,
+                      filteredProducts.map((product) {
+                        final totalStock = product.totalStock;
+                        final isOutOfStock = totalStock <= 0;
+                        final qtyInCart = product.variants.fold<int>(
+                          0,
+                          (sum, v) =>
+                              sum + _cartQuantityForVariant(state.cart, v.id),
                         );
-                        final isOutOfStock = variant.stockQuantity <= 0;
-                        final isMaxed =
-                            !isOutOfStock && qtyInCart >= variant.stockQuantity;
 
                         return SizedBox(
                           width: cardWidth,
@@ -1907,12 +1920,10 @@ Terima kasih atas kepercayaan Anda!
                                     : Colors.white,
                             borderRadius: BorderRadius.circular(14),
                             child: InkWell(
-                              onTap:
-                                  () =>
-                                      _addVariantToCart(variant, product.name),
+                              onTap: () => _openPosVariantPicker(product),
                               borderRadius: BorderRadius.circular(14),
                               child: Container(
-                                padding: const EdgeInsets.all(11),
+                                padding: const EdgeInsets.all(10),
                                 decoration: BoxDecoration(
                                   borderRadius: BorderRadius.circular(14),
                                   border: Border.all(
@@ -1923,128 +1934,158 @@ Terima kasih atas kepercayaan Anda!
                                     width: qtyInCart > 0 ? 1.5 : 1,
                                   ),
                                 ),
-                                child: Column(
+                                child: Row(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Row(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
+                                    Stack(
                                       children: [
-                                        Expanded(
-                                          child: Text(
+                                        ClipRRect(
+                                          borderRadius: BorderRadius.circular(
+                                            10,
+                                          ),
+                                          child: ProductAssetImage(
+                                            path: product.coverImagePath,
+                                            width: 62,
+                                            height: 62,
+                                          ),
+                                        ),
+                                        if (qtyInCart > 0)
+                                          Positioned(
+                                            top: 3,
+                                            right: 3,
+                                            child: Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 5,
+                                                    vertical: 1.5,
+                                                  ),
+                                              decoration: BoxDecoration(
+                                                color: const Color(0xFF064E3B),
+                                                borderRadius:
+                                                    BorderRadius.circular(999),
+                                              ),
+                                              child: Text(
+                                                '×$qtyInCart',
+                                                style: const TextStyle(
+                                                  color: Colors.white,
+                                                  fontSize: 9.5,
+                                                  fontWeight: FontWeight.w800,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
                                             product.name,
                                             maxLines: 2,
                                             overflow: TextOverflow.ellipsis,
                                             style: TextStyle(
-                                              fontSize: 13,
+                                              fontSize: 12.5,
                                               fontWeight: FontWeight.w800,
                                               color:
                                                   isOutOfStock
                                                       ? const Color(0xFF94A3B8)
                                                       : const Color(0xFF0F172A),
+                                              height: 1.2,
                                             ),
                                           ),
-                                        ),
-                                        if (qtyInCart > 0) ...[
-                                          const SizedBox(width: 6),
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 6,
-                                              vertical: 2,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              color: const Color(0xFF064E3B),
-                                              borderRadius:
-                                                  BorderRadius.circular(999),
-                                            ),
-                                            child: Text(
-                                              '×$qtyInCart',
-                                              style: const TextStyle(
-                                                color: Colors.white,
-                                                fontSize: 10.5,
-                                                fontWeight: FontWeight.w800,
+                                          const SizedBox(height: 5),
+                                          Wrap(
+                                            spacing: 4,
+                                            runSpacing: 4,
+                                            children: [
+                                              if (product
+                                                  .productType
+                                                  .isNotEmpty)
+                                                _TinyPill(
+                                                  label: product.productType,
+                                                  bg: const Color(0xFFECFDF5),
+                                                  fg: const Color(0xFF065F46),
+                                                ),
+                                              if (product
+                                                  .materialLabel
+                                                  .isNotEmpty)
+                                                _TinyPill(
+                                                  label: product.materialLabel,
+                                                  bg: const Color(0xFFF1F5F9),
+                                                  fg: const Color(0xFF334155),
+                                                ),
+                                              _TinyPill(
+                                                label:
+                                                    isOutOfStock
+                                                        ? 'Habis'
+                                                        : 'Stok $totalStock',
+                                                bg:
+                                                    isOutOfStock
+                                                        ? const Color(
+                                                          0xFFFEF2F2,
+                                                        )
+                                                        : const Color(
+                                                          0xFFEFF6FF,
+                                                        ),
+                                                fg:
+                                                    isOutOfStock
+                                                        ? const Color(
+                                                          0xFFB91C1C,
+                                                        )
+                                                        : const Color(
+                                                          0xFF1D4ED8,
+                                                        ),
                                               ),
-                                            ),
+                                            ],
+                                          ),
+                                          const SizedBox(height: 6),
+                                          Row(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.spaceBetween,
+                                            children: [
+                                              Flexible(
+                                                child: Text(
+                                                  currencyFormatter.format(
+                                                    product.minPrice,
+                                                  ),
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: TextStyle(
+                                                    fontSize: 13,
+                                                    fontWeight: FontWeight.w800,
+                                                    color:
+                                                        isOutOfStock
+                                                            ? const Color(
+                                                              0xFF94A3B8,
+                                                            )
+                                                            : const Color(
+                                                              0xFF064E3B,
+                                                            ),
+                                                  ),
+                                                ),
+                                              ),
+                                              const SizedBox(width: 4),
+                                              Icon(
+                                                isOutOfStock
+                                                    ? Icons.block_rounded
+                                                    : Icons.add_circle_rounded,
+                                                size: 20,
+                                                color:
+                                                    isOutOfStock
+                                                        ? const Color(
+                                                          0xFFCBD5E1,
+                                                        )
+                                                        : const Color(
+                                                          0xFF047857,
+                                                        ),
+                                              ),
+                                            ],
                                           ),
                                         ],
-                                      ],
-                                    ),
-                                    const SizedBox(height: 6),
-                                    Wrap(
-                                      spacing: 5,
-                                      runSpacing: 4,
-                                      children: [
-                                        _TinyPill(
-                                          label: _formatSizeLabel(
-                                            variant.sizeNumber,
-                                          ),
-                                          bg: const Color(0xFFECFDF5),
-                                          fg: const Color(0xFF065F46),
-                                        ),
-                                        _TinyPill(
-                                          label: _formatFabricLabel(
-                                            variant.fabricMaterial,
-                                          ),
-                                          bg: const Color(0xFFF1F5F9),
-                                          fg: const Color(0xFF334155),
-                                        ),
-                                        _TinyPill(
-                                          label:
-                                              isOutOfStock
-                                                  ? 'Habis'
-                                                  : 'Stok ${variant.stockQuantity}',
-                                          bg:
-                                              isOutOfStock
-                                                  ? const Color(0xFFFEF2F2)
-                                                  : variant.stockQuantity <= 2
-                                                  ? const Color(0xFFFFFBEB)
-                                                  : const Color(0xFFEFF6FF),
-                                          fg:
-                                              isOutOfStock
-                                                  ? const Color(0xFFB91C1C)
-                                                  : variant.stockQuantity <= 2
-                                                  ? const Color(0xFFB45309)
-                                                  : const Color(0xFF1D4ED8),
-                                        ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 8),
-                                    Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.spaceBetween,
-                                      children: [
-                                        Flexible(
-                                          child: Text(
-                                            currencyFormatter.format(
-                                              variant.sellingPrice,
-                                            ),
-                                            overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(
-                                              fontSize: 13.5,
-                                              fontWeight: FontWeight.w800,
-                                              color:
-                                                  isOutOfStock
-                                                      ? const Color(0xFF94A3B8)
-                                                      : const Color(0xFF064E3B),
-                                            ),
-                                          ),
-                                        ),
-                                        const SizedBox(width: 6),
-                                        Icon(
-                                          isOutOfStock
-                                              ? Icons.block_rounded
-                                              : isMaxed
-                                              ? Icons.inventory_2_outlined
-                                              : Icons.add_circle_rounded,
-                                          size: 20,
-                                          color:
-                                              isOutOfStock
-                                                  ? const Color(0xFFCBD5E1)
-                                                  : isMaxed
-                                                  ? const Color(0xFFD97706)
-                                                  : const Color(0xFF047857),
-                                        ),
-                                      ],
+                                      ),
                                     ),
                                   ],
                                 ),

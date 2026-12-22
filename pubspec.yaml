@@ -67,6 +67,13 @@ flutter:
 
   assets:
     - assets/images/
+    - assets/images/products/lamiri_rayon/
+    - assets/images/products/lamiri_skt_mesres/
+    - assets/images/products/lamiri_mst_fullsutra_originalpabrik/
+    - assets/images/products/ketjubung_style_sgdgold/
+    - assets/images/products/peci_rotan/peci_standart/
+    - assets/images/products/peci_rotan/peci_premium/
+    - assets/images/products/peci_rotan/peci_super_premium/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

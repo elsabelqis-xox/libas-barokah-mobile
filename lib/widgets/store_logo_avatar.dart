@@ -24,7 +24,7 @@ class StoreLogoAvatar extends StatelessWidget {
       ),
       child: ClipOval(
         child: Image.asset(
-          'assets/images/logo_toko.png',
+          'assets/images/logo.png.jpeg',
           fit: BoxFit.cover,
           errorBuilder: (context, error, stackTrace) {
             return Container(

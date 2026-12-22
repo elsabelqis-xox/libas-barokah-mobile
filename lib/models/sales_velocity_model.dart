@@ -15,7 +15,11 @@ class SalesVelocityModel {
 
   double get velocity => unitsSoldPerWeek;
 
-  double get runwayDays => stockOnHand / (velocity / 7);
+  double get runwayDays {
+    if (stockOnHand <= 0) return 0;
+    if (velocity <= 0) return double.infinity;
+    return stockOnHand / (velocity / 7);
+  }
 
   String get status {
     if (velocity >= 10) {
@@ -24,7 +28,7 @@ class SalesVelocityModel {
     if (velocity >= 3) {
       return 'Stable';
     }
-    return 'Dead-Stock';
+    return 'Slow-Moving';
   }
 
   bool get earlyRamadanWarning =>

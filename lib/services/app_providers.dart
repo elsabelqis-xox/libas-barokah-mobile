@@ -159,6 +159,21 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  void addOrUpdateProduct(Product product) {
+    final index = _products.indexWhere((item) => item.id == product.id);
+    if (index >= 0) {
+      _products[index] = product;
+    } else {
+      _products.add(product);
+    }
+    notifyListeners();
+  }
+
+  void deleteProduct(int productId) {
+    _products.removeWhere((item) => item.id == productId);
+    notifyListeners();
+  }
+
   void addInventoryProduct({
     required String name,
     required String brand,
@@ -168,6 +183,9 @@ class AppState extends ChangeNotifier {
     String gradeLevel = 'premium',
     String fabricMaterial = 'rayon',
     String colorPattern = 'Batik Baru',
+    String imagePath = '',
+    double? originalPrice,
+    double? purchasePrice,
   }) {
     final categoryId = brand.toLowerCase().contains('peci') ? 2 : 1;
     final productId = DateTime.now().millisecondsSinceEpoch;
@@ -179,8 +197,10 @@ class AppState extends ChangeNotifier {
       colorPattern: colorPattern,
       sizeNumber: size,
       stockQuantity: stock,
-      purchasePrice: price * 0.6,
+      purchasePrice: purchasePrice ?? (price * 0.6),
       sellingPrice: price,
+      imagePath: imagePath,
+      originalPrice: originalPrice,
     );
 
     final existingProduct = _products.indexWhere(
@@ -189,15 +209,7 @@ class AppState extends ChangeNotifier {
     if (existingProduct >= 0) {
       final product = _products[existingProduct];
       final variants = [...product.variants, variant];
-      _products[existingProduct] = Product(
-        id: product.id,
-        name: product.name,
-        brand: product.brand,
-        categoryId: product.categoryId,
-        description: product.description,
-        thumbnailUrl: product.thumbnailUrl,
-        variants: variants,
-      );
+      _products[existingProduct] = product.copyWith(variants: variants);
     } else {
       _products.add(
         Product(
@@ -205,8 +217,11 @@ class AppState extends ChangeNotifier {
           name: name,
           brand: brand,
           categoryId: categoryId,
+          productType: gradeLevel == 'super_premium' ? 'Super Premium' : 'Baru',
+          materialLabel: fabricMaterial,
           description: 'Stok baru ditambahkan melalui form katalog.',
-          thumbnailUrl: '',
+          thumbnailUrl: imagePath,
+          galleryImages: imagePath.isNotEmpty ? [imagePath] : const [],
           variants: [variant],
         ),
       );
@@ -230,32 +245,16 @@ class AppState extends ChangeNotifier {
       }
 
       final currentVariant = product.variants[variantIndex];
-      final updatedVariant = ProductVariant(
-        id: currentVariant.id,
-        sku: currentVariant.sku,
-        gradeLevel: currentVariant.gradeLevel,
-        fabricMaterial: currentVariant.fabricMaterial,
-        colorPattern: currentVariant.colorPattern,
-        sizeNumber: currentVariant.sizeNumber,
+      final updatedVariant = currentVariant.copyWith(
         stockQuantity: (currentVariant.stockQuantity - quantity).clamp(
           0,
           999999,
         ),
-        purchasePrice: currentVariant.purchasePrice,
-        sellingPrice: currentVariant.sellingPrice,
       );
 
       final updatedVariants = [...product.variants];
       updatedVariants[variantIndex] = updatedVariant;
-      _products[i] = Product(
-        id: product.id,
-        name: product.name,
-        brand: product.brand,
-        categoryId: product.categoryId,
-        description: product.description,
-        thumbnailUrl: product.thumbnailUrl,
-        variants: updatedVariants,
-      );
+      _products[i] = product.copyWith(variants: updatedVariants);
       break;
     }
   }
@@ -286,29 +285,11 @@ class AppState extends ChangeNotifier {
   static List<Product> _cloneProducts(List<Product> source) {
     return source
         .map(
-          (product) => Product(
-            id: product.id,
-            name: product.name,
-            brand: product.brand,
-            categoryId: product.categoryId,
-            description: product.description,
-            thumbnailUrl: product.thumbnailUrl,
+          (product) => product.copyWith(
+            galleryImages: List<String>.from(product.galleryImages),
+            availableSizes: List<String>.from(product.availableSizes),
             variants:
-                product.variants
-                    .map(
-                      (variant) => ProductVariant(
-                        id: variant.id,
-                        sku: variant.sku,
-                        gradeLevel: variant.gradeLevel,
-                        fabricMaterial: variant.fabricMaterial,
-                        colorPattern: variant.colorPattern,
-                        sizeNumber: variant.sizeNumber,
-                        stockQuantity: variant.stockQuantity,
-                        purchasePrice: variant.purchasePrice,
-                        sellingPrice: variant.sellingPrice,
-                      ),
-                    )
-                    .toList(),
+                product.variants.map((variant) => variant.copyWith()).toList(),
           ),
         )
         .toList();
